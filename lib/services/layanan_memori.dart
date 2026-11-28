@@ -16,8 +16,17 @@ import 'package:blt_dd_prioritas/services/pengecualian.dart';
 /// supaya test benar-benar menguji aturan bisnis, bukan implementasinya.
 class LayananMemori implements LayananData {
   LayananMemori({List<CalonPenerima>? calonAwal}) {
+    // Waktu dibuat dibuat berurutan dan tetap, bukan `DateTime.now()`.
+    // Resolusi jam berbeda antar sistem operasi (Windows ~milidetik, Linux
+    // ~mikrodetik) membuat `DateTime.now()` untuk beberapa baris bisa saja
+    // sama persis atau berbeda. Kalau urutan daftar bergantung pada waktu
+    // itu, isi daftar di layar bisa berbeda antara mesin devs dan CI.
+    final dasar = DateTime(2026, 11, 1);
+    var urutan = 0;
     for (final c in calonAwal ?? daftarCalonAwal()) {
-      _calon[c.idSimulasi] = c.copyWith(createdAt: DateTime.now());
+      _calon[c.idSimulasi] =
+          c.copyWith(createdAt: dasar.add(Duration(seconds: urutan)));
+      urutan++;
     }
   }
 
@@ -162,11 +171,10 @@ class LayananMemori implements LayananData {
   @override
   Stream<List<CalonPenerima>> streamCalonPenerima() => _pantau(() {
         final daftar = _calon.values.toList();
-        daftar.sort((a, b) {
-          final beda = (b.createdAt ?? DateTime(2000))
-              .compareTo(a.createdAt ?? DateTime(2000));
-          return beda != 0 ? beda : a.idSimulasi.compareTo(b.idSimulasi);
-        });
+        // Urutan daftar ditentukan oleh ID simulasi, bukan waktu. Dengan begitu
+        // isi layar sama persis antara mode demo dan mode Firebase, dan tidak
+        // berubah hanya karena satu baris punya waktu dibuat yang berbeda.
+        daftar.sort((a, b) => a.idSimulasi.compareTo(b.idSimulasi));
         return daftar;
       });
 

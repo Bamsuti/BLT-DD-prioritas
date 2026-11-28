@@ -149,14 +149,11 @@ class LayananFirestore implements LayananData {
       final daftar = [
         for (final d in snap.docs) CalonPenerima.fromMap(d.id, d.data()),
       ];
-      // Dokumen yang baru ditulis belum punya createdAt (menunggu waktu
-      // server). Memperlakukannya sebagai "sekarang" menaruhnya di atas.
-      final sekarang = DateTime.now();
-      daftar.sort((a, b) {
-        final beda =
-            (b.createdAt ?? sekarang).compareTo(a.createdAt ?? sekarang);
-        return beda != 0 ? beda : a.idSimulasi.compareTo(b.idSimulasi);
-      });
+      // Urutan ditentukan di sisi Dart, bukan lewat orderBy Firestore, supaya
+      // tidak perlu indeks gabungan. Aturannya sama dengan `LayananMemori`:
+      // daftar diurutkan dari ID simulasi terkecil, sehingga tampilan mode
+      // demo dan mode Firebase identik.
+      daftar.sort((a, b) => a.idSimulasi.compareTo(b.idSimulasi));
       return daftar;
     });
   }

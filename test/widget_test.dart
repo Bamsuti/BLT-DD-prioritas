@@ -352,7 +352,9 @@ void main() {
       await bukaDataCalon(tester);
       await bukaFormTambah(tester);
 
-      await tester.enterText(find.byKey(const Key('candidate-code')), 'SIM-050');
+      // Daftar diurutkan dari ID simulasi terkecil, jadi SIM-000 dipakai agar
+      // baris baru langsung terlihat di atas tanpa perlu menggulir.
+      await tester.enterText(find.byKey(const Key('candidate-code')), 'SIM-000');
       await tester.enterText(
           find.byKey(const Key('candidate-name')), 'Calon Simulasi F');
       await tester.enterText(
@@ -361,7 +363,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Calon Calon Simulasi F (SIM-050) tersimpan.'),
+        find.text('Calon Calon Simulasi F (SIM-000) tersimpan.'),
         findsOneWidget,
       );
       expect(find.text('Calon Simulasi F'), findsOneWidget);

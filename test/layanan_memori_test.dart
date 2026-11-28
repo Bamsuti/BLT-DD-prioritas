@@ -118,6 +118,46 @@ void main() {
   });
 
   group('LayananMemori', () {
+    test('daftar calon diurutkan dari ID simulasi terkecil', () async {
+      // Urutan tidak boleh bergantung pada waktu dibuat: resolusi jam
+      // berbeda antara Windows dan Linux pernah membuat daftar tampil
+      // terbalik di Linux, sementara tetap benar di Windows.
+      final layanan = LayananMemori();
+      final ids = (await layanan.streamCalonPenerima().first)
+          .map((c) => c.idSimulasi)
+          .toList();
+      expect(ids, [
+        'SIM-001',
+        'SIM-002',
+        'SIM-003',
+        'SIM-004',
+        'SIM-005',
+      ]);
+
+      // Menambah calon baru tidak mengubah urutan yang sudah ada.
+      await layanan.tambahCalonPenerima(contohCalon('SIM-000'), 'uid-1');
+      final ids2 = (await layanan.streamCalonPenerima().first)
+          .map((c) => c.idSimulasi)
+          .toList();
+      expect(ids2.first, 'SIM-000');
+      expect(ids2[1], 'SIM-001');
+    });
+
+    test('waktu dibuat data contoh berurutan dan tetap', () async {
+      final a = LayananMemori();
+      final b = LayananMemori();
+      final waktuA = (await a.streamCalonPenerima().first)
+          .map((c) => c.createdAt)
+          .toList();
+      final waktuB = (await b.streamCalonPenerima().first)
+          .map((c) => c.createdAt)
+          .toList();
+      expect(waktuA, waktuB);
+      for (var i = 1; i < waktuA.length; i++) {
+        expect(waktuA[i]!.isAfter(waktuA[i - 1]!), isTrue);
+      }
+    });
+
     test('ID simulasi ganda ditolak', () async {
       final layanan = LayananMemori(calonAwal: []);
       await layanan.tambahCalonPenerima(contohCalon('SIM-100'), 'uid-1');
