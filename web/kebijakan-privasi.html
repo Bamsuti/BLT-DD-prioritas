@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7A1C2E">
+<title>Kebijakan Privasi — BLT-DD Prioritas</title>
+<style>
+  :root { --teks:#302A2C; --latar:#FFFFFF; --primer:#7A1C2E; --garis:#E5D9DB; --kartu:#FBF6F7; --muted:#6B6063; }
+  @media (prefers-color-scheme: dark) { :root { --teks:#EDE7E8; --latar:#1A1416; --primer:#E8A3B0; --garis:#3A2E31; --kartu:#241B1E; --muted:#B5A8AB; } }
+  html { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin:0; background:var(--latar); color:var(--teks); font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; }
+  h1 { color:var(--primer); font-size:1.7rem; line-height:1.25; margin:.2em 0 .3em; }
+  h2 { color:var(--primer); font-size:1.2rem; margin:1.6em 0 .4em; }
+  .info { background:var(--kartu); border:1px solid var(--garis); border-left:4px solid var(--primer); padding:12px 16px; border-radius:8px; margin:16px 0; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; display:block; overflow-x:auto; }
+  th, td { border:1px solid var(--garis); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--kartu); color:var(--primer); }
+  .isi { background:#FFF3C4; color:#3B2F00; padding:0 4px; border-radius:3px; }
+  nav.atas { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px; background:var(--kartu); border-bottom:1px solid var(--garis); }
+  nav.atas a { color:var(--primer); text-decoration:none; font-weight:600; font-size:.94rem; padding:4px 8px; }
+  nav.atas a:hover { text-decoration:underline; }
+  footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
+</style>
+</head>
+<body>
+<nav class="atas">
+  <a href="tentang.html">Tentang</a>
+  <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+  <a href="hapus-akun.html">Hapus Akun</a>
+  <a href="./">Buka Aplikasi</a>
+</nav>
+
+<main>
+  <h1>Kebijakan Privasi — BLT-DD Prioritas</h1>
+  <p>Terakhir diperbarui: <span class="isi">[ISI: tanggal publikasi]</span></p>
+
+  <div class="info">
+    <strong>Penting.</strong> BLT-DD Prioritas adalah <strong>prototipe akademik</strong> untuk mata kuliah Mobile and Web Application Development (UNISBANK). Seluruh data calon penerima di dalam aplikasi adalah <strong>data simulasi</strong>, dan peringkat yang ditampilkan <strong>bukan keputusan resmi</strong> penerima bantuan. Aplikasi ini <strong>bukan aplikasi pemerintah</strong> dan tidak berafiliasi dengan instansi pemerintah mana pun.
+  </div>
+
+  <h2>1. Pengembang dan kontak</h2>
+  <p>Pengembang: Nabhan Miqdad Mubarok, mahasiswa Sistem Informasi, Universitas Stikubank (UNISBANK).<br>
+  Kontak privasi: <span class="isi">[ISI: alamat Gmail Anda]</span></p>
+
+  <h2>2. Data yang dikumpulkan</h2>
+  <table>
+    <thead><tr><th>Data</th><th>Tujuan</th></tr></thead>
+    <tbody>
+      <tr><td>Alamat email dan kata sandi akun petugas</td><td>Masuk ke aplikasi. Kata sandi dikelola oleh Firebase Authentication dan tidak dapat dibaca oleh pengembang.</td></tr>
+      <tr><td>ID pengguna (UID) dan peran (admin atau petugas)</td><td>Menentukan hak akses ke data.</td></tr>
+      <tr><td>Data simulasi calon penerima: kode simulasi, label fiktif, dusun/kelompok, catatan, nilai tujuh kriteria, waktu dibuat dan diubah, serta ID pengguna pembuat data</td><td>Fungsi utama aplikasi: mengelola data dan menghitung peringkat simulasi.</td></tr>
+    </tbody>
+  </table>
+  <p>Aplikasi <strong>tidak</strong> mengumpulkan lokasi, kontak, foto, berkas, mikrofon, kamera, atau pengenal iklan, dan <strong>tidak</strong> menampilkan iklan. Mohon <strong>jangan</strong> memasukkan data pribadi warga yang sebenarnya (misalnya NIK atau nama asli) ke dalam aplikasi.</p>
+
+  <h2>3. Penyimpanan dan pihak ketiga</h2>
+  <p>Data disimpan dan diproses menggunakan layanan Google Firebase (Firebase Authentication dan Cloud Firestore). Google bertindak sebagai penyedia infrastruktur sesuai kebijakan privasinya sendiri. Data tidak dijual dan tidak dibagikan kepada pihak lain di luar penyedia infrastruktur tersebut.</p>
+
+  <h2>4. Keamanan</h2>
+  <p>Data dikirim melalui koneksi terenkripsi (HTTPS). Akses ke data dibatasi dengan aturan keamanan (Security Rules) berdasarkan akun yang sudah masuk dan perannya. Tidak ada sistem yang sepenuhnya bebas risiko; karena itu aplikasi ini hanya diperuntukkan bagi data simulasi.</p>
+
+  <h2>5. Hak Anda dan penghapusan akun</h2>
+  <p>Anda dapat meminta akses atau penghapusan akun dan data terkait. Cara termudah adalah memakai tombol <strong>Hapus akun</strong> di dalam aplikasi, atau mengikuti petunjuk pada halaman <a href="hapus-akun.html">Permintaan penghapusan akun</a>.</p>
+
+  <h2>6. Anak-anak</h2>
+  <p>Aplikasi ini tidak ditujukan bagi anak di bawah 18 tahun.</p>
+
+  <h2>7. Perubahan kebijakan</h2>
+  <p>Kebijakan ini dapat diperbarui. Tanggal pembaruan terakhir tercantum di bagian atas halaman ini.</p>
+
+  <footer>
+    BLT-DD Prioritas · Prototipe akademik UNISBANK · Seluruh data adalah simulasi ·
+    <a href="tentang.html">Tentang</a> ·
+    <a href="hapus-akun.html">Hapus Akun</a>
+  </footer>
+</main>
+</body>
+</html>

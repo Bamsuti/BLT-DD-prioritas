@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="BLT-DD Prioritas — prototipe akademik penentuan prioritas calon penerima Bantuan Langsung Tunai Desa (BLT-DD) menggunakan Flutter dan Firebase.">
+<meta name="theme-color" content="#7A1C2E">
+<title>Tentang — BLT-DD Prioritas</title>
+<style>
+  :root { --teks:#302A2C; --latar:#FFFFFF; --primer:#7A1C2E; --primerGelap:#43131B; --garis:#E5D9DB; --kartu:#FBF6F7; --muted:#6B6063; --sukses:#15803D; }
+  @media (prefers-color-scheme: dark) { :root { --teks:#EDE7E8; --latar:#1A1416; --primer:#E8A3B0; --primerGelap:#2A1B1E; --garis:#3A2E31; --kartu:#241B1E; --muted:#B5A8AB; --sukses:#5DD38C; } }
+  html { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin:0; background:var(--latar); color:var(--teks); font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .kop { background:linear-gradient(160deg, var(--primerGelap), var(--primer)); color:#fff; padding:28px 18px 34px; }
+  .kop .bungkus { max-width:760px; margin:0 auto; }
+  .kop h1 { margin:0 0 6px; font-size:1.6rem; line-height:1.25; }
+  .kop p { margin:0; opacity:.9; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; }
+  h2 { color:var(--primer); font-size:1.2rem; margin:1.6em 0 .4em; }
+  .info { background:var(--kartu); border:1px solid var(--garis); border-left:4px solid var(--primer); padding:12px 16px; border-radius:8px; margin:16px 0; }
+  .isi { background:#FFF3C4; color:#3B2F00; padding:0 4px; border-radius:3px; }
+  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:12px; padding:16px 18px; margin:12px 0; }
+  .kartu h3 { margin:.1em 0 .4em; color:var(--primer); font-size:1.02rem; }
+  .kartu p { margin:.3em 0; }
+  ol, ul { padding-left:1.2em; }
+  li { margin:.3em 0; }
+  .tombol { display:inline-block; background:var(--primer); color:#fff; text-decoration:none; padding:12px 20px; border-radius:10px; font-weight:700; margin:6px 8px 6px 0; }
+  .tombol.secondary { background:transparent; color:var(--primer); border:1.5px solid var(--primer); }
+  nav.atas { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px; background:var(--kartu); border-bottom:1px solid var(--garis); }
+  nav.atas a { color:var(--primer); text-decoration:none; font-weight:600; font-size:.94rem; padding:4px 8px; }
+  nav.atas a:hover { text-decoration:underline; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; display:block; overflow-x:auto; }
+  th, td { border:1px solid var(--garis); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--kartu); color:var(--primer); }
+  footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
+  .kode { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.88rem; background:var(--kartu); border:1px solid var(--garis); border-radius:8px; padding:10px 12px; display:block; overflow-x:auto; }
+</style>
+</head>
+<body>
+<nav class="atas">
+  <a href="tentang.html">Tentang</a>
+  <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+  <a href="hapus-akun.html">Hapus Akun</a>
+  <a href="./">Buka Aplikasi</a>
+</nav>
+
+<header class="kop">
+  <div class="bungkus">
+    <h1>BLT-DD Prioritas</h1>
+    <p>Penentuan prioritas calon penerima Bantuan Langsung Tunai Desa — prototipe akademik Flutter + Firebase.</p>
+  </div>
+</header>
+
+<main>
+  <div class="info">
+    <strong>Penting.</strong> BLT-DD Prioritas adalah <strong>prototipe akademik</strong> untuk mata kuliah Mobile and Web Application Development, UNISBANK. Seluruh data calon penerima adalah <strong>data simulasi</strong>. Peringkat yang ditampilkan <strong>bukan keputusan resmi</strong> penerima bantuan, dan aplikasi ini <strong>bukan aplikasi pemerintah</strong>.
+  </div>
+
+  <h2>Buka aplikasi</h2>
+  <p>
+    <a class="tombol" href="./">Buka Aplikasi BLT-DD Prioritas</a>
+    <a class="tombol secondary" href="kebijakan-privasi.html">Kebijakan Privasi</a>
+    <a class="tombol secondary" href="hapus-akun.html">Hapus Akun</a>
+  </p>
+  <p>
+    Aplikasi berjalan di satu basis kode untuk dua platform:
+  </p>
+  <ul>
+    <li><strong>Web</strong> — dibuka lewat peramban, tampilan memakai sidebar pada layar lebar dan navigasi bawah pada layar ponsel.</li>
+    <li><strong>Android</strong> — paket <code>io.github.bamsuti.bltddprioritas</code>, disiapkan untuk rilis Google Play pada pertemuan berikutnya.</li>
+  </ul>
+  <p>
+    Halaman ini dan seluruh halaman statis lain ikut ter-build bersama aplikasi, sehingga tautan di dalam aplikasi dan tautan di halaman ini saling terhubung.
+  </p>
+
+  <h2>Masalah yang diselesaikan</h2>
+  <p>
+    Sebelum aplikasi ini, petugas desa mengolah data calon penerima BLT-DD di dalam lembar
+    spreadsheet dan membandingkan kriteria satu per satu. Prosesnya lama, sulit ditelusuri
+    kembali, dan rawan salah input karena tidak ada satu tempat yang mengunci aturan penilaian.
+  </p>
+
+  <h2>Fitur utama</h2>
+  <div class="kartu">
+    <h3>1. Login petugas (email &amp; kata sandi)</h3>
+    <p>Memakai Firebase Authentication. Hanya akun yang sudah masuk dan berperan <strong>petugas</strong> atau <strong>admin</strong> yang dapat membaca dan menulis data.</p>
+  </div>
+  <div class="kartu">
+    <h3>2. Data calon penerima (CRUD)</h3>
+    <p>Tambah, ubah, dan hapus data simulasi calon beserta nilai tujuh kriteria. Penghapusan selalu melalui dialog konfirmasi.</p>
+  </div>
+  <div class="kartu">
+    <h3>3. Penilaian &amp; proses prioritas</h3>
+    <p>Sistem menolak memproses bila ada nilai kriteria yang belum lengkap, dan menyebutkan ID calon yang bermasalah.</p>
+  </div>
+  <div class="kartu">
+    <h3>4. Hasil prioritas (SAW)</h3>
+    <p>
+      Perhitungan <em>Simple Additive Weighting</em> dengan tujuh kriteria. Hasil disimpan sebagai
+      <strong>snapshot</strong> agar peringkat lama tetap dapat ditelusuri walaupun data calon
+      kemudian diperbaiki.
+    </p>
+  </div>
+
+  <h2>Tujuh kriteria penilaian</h2>
+  <table>
+    <thead><tr><th>Kode</th><th>Kriteria</th><th>Bobot</th><th>Skala nilai</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td>Penghasilan</td><td>20%</td><td>1 – 5 (5 = paling rentan)</td></tr>
+      <tr><td>C2</td><td>Jumlah tanggungan</td><td>15%</td><td>1 – 15 (jumlah orang)</td></tr>
+      <tr><td>C3</td><td>Kondisi dinding</td><td>15%</td><td>1 – 5</td></tr>
+      <tr><td>C4</td><td>Kondisi lantai</td><td>15%</td><td>1 – 5</td></tr>
+      <tr><td>C5</td><td>Akses air bersih</td><td>10%</td><td>1 – 5</td></tr>
+      <tr><td>C6</td><td>Penerangan</td><td>10%</td><td>1 – 5</td></tr>
+      <tr><td>C7</td><td>Tabungan</td><td>15%</td><td>1 – 5</td></tr>
+    </tbody>
+  </table>
+  <p>Rumus: <span class="kode">r = nilai / nilai_maks  &rarr;  V = &Sigma; (bobot &times; r)  &rarr;  skor = V &times; 100</span></p>
+
+  <h2>Teknologi yang dipakai</h2>
+  <ul>
+    <li>Flutter &amp; Dart — satu basis kode untuk Android dan Web.</li>
+    <li>Firebase Authentication — email &amp; kata sandi.</li>
+    <li>Cloud Firestore — tiga collection: <code>users</code>, <code>calon_penerima</code>, <code>hasil_prioritas</code>.</li>
+    <li>Firebase Security Rules — pembatasan akses berbasis peran dan kepemilikan data.</li>
+    <li>GitHub + GitHub Pages — penerbitan situs dan CI otomatis.</li>
+  </ul>
+  <p>
+    Seluruh layanan di atas berada pada paket <strong>Firebase Spark</strong> yang <strong>gratis</strong>.
+    Tidak ada layanan berbayar, tidak ada Cloud Functions, dan tidak ada OTP telepon.
+  </p>
+
+  <h2>Pengembang</h2>
+  <p>
+    Nabhan Miqdad Mubarok — mahasiswa Sistem Informasi, Universitas Stikubank (UNISBANK).
+    <br>
+    Kontak: <span class="isi">[ISI: alamat Gmail Anda]</span>
+  </p>
+
+  <footer>
+    BLT-DD Prioritas · Prototipe akademik UNISBANK · Seluruh data adalah simulasi ·
+    <a href="kebijakan-privasi.html">Kebijakan Privasi</a> ·
+    <a href="hapus-akun.html">Hapus Akun</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7A1C2E">
+<title>Permintaan Penghapusan Akun — BLT-DD Prioritas</title>
+<style>
+  :root { --teks:#302A2C; --latar:#FFFFFF; --primer:#7A1C2E; --garis:#E5D9DB; --kartu:#FBF6F7; --muted:#6B6063; }
+  @media (prefers-color-scheme: dark) { :root { --teks:#EDE7E8; --latar:#1A1416; --primer:#E8A3B0; --garis:#3A2E31; --kartu:#241B1E; --muted:#B5A8AB; } }
+  html { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin:0; background:var(--latar); color:var(--teks); font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; }
+  h1 { color:var(--primer); font-size:1.7rem; line-height:1.25; margin:.2em 0 .3em; }
+  h2 { color:var(--primer); font-size:1.2rem; margin:1.6em 0 .4em; }
+  .info { background:var(--kartu); border:1px solid var(--garis); border-left:4px solid var(--primer); padding:12px 16px; border-radius:8px; margin:16px 0; }
+  .isi { background:#FFF3C4; color:#3B2F00; padding:0 4px; border-radius:3px; }
+  nav.atas { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px; background:var(--kartu); border-bottom:1px solid var(--garis); }
+  nav.atas a { color:var(--primer); text-decoration:none; font-weight:600; font-size:.94rem; padding:4px 8px; }
+  nav.atas a:hover { text-decoration:underline; }
+  footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
+</style>
+</head>
+<body>
+<nav class="atas">
+  <a href="tentang.html">Tentang</a>
+  <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+  <a href="hapus-akun.html">Hapus Akun</a>
+  <a href="./">Buka Aplikasi</a>
+</nav>
+
+<main>
+  <h1>Permintaan Penghapusan Akun — BLT-DD Prioritas</h1>
+
+  <div class="info">
+    BLT-DD Prioritas adalah prototipe akademik dengan data simulasi dan bukan aplikasi pemerintah. Halaman ini menjelaskan cara menghapus akun petugas dan data yang terkait dengan akun tersebut.
+  </div>
+
+  <h2>Cara 1: dari dalam aplikasi (disarankan)</h2>
+  <ol>
+    <li>Masuk ke aplikasi dengan akun yang ingin dihapus.</li>
+    <li>Buka menu <strong>Hapus akun</strong> pada bilah atas aplikasi.</li>
+    <li>Baca konfirmasi, lalu tekan <strong>Hapus</strong>. Bila diminta, masukkan kata sandi akun untuk memastikan Anda pemilik akun.</li>
+    <li>Akun dan profil petugas Anda terhapus. Kembali ke halaman masuk.</li>
+  </ol>
+
+  <h2>Cara 2: lewat email</h2>
+  <p>Kirim email dari alamat yang terdaftar di aplikasi ke <span class="isi">[ISI: alamat Gmail Anda]</span> dengan subjek <strong>Hapus akun BLT-DD Prioritas</strong>. Cantumkan alamat email akun yang ingin dihapus. Permintaan diproses dalam <span class="isi">[ISI: batas waktu, misalnya 14 hari kerja]</span>.</p>
+
+  <h2>Data yang dihapus</h2>
+  <ul>
+    <li>Akun masuk (email dan kata sandi) pada Firebase Authentication.</li>
+    <li>Profil petugas (ID pengguna, nama, email, dan peran) pada Cloud Firestore.</li>
+  </ul>
+
+  <h2>Data yang dapat dipertahankan</h2>
+  <p>Data simulasi calon penerima yang pernah dibuat (label fiktif, dusun, nilai kriteria) bukan data pribadi warga dan dapat tetap tersimpan sebagai data contoh. Kolom yang mencatat ID pengguna pembuat tidak lagi menunjuk ke akun yang dapat diidentifikasi setelah akun dihapus.</p>
+
+  <p>Kebijakan lengkap: <a href="kebijakan-privasi.html">Kebijakan Privasi</a>.</p>
+
+  <footer>
+    BLT-DD Prioritas · Prototipe akademik UNISBANK · Seluruh data adalah simulasi ·
+    <a href="tentang.html">Tentang</a> ·
+    <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+  </footer>
+</main>
+</body>
+</html>
