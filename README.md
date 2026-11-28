@@ -2,9 +2,9 @@
 
 Prototipe akademik untuk mencatat data simulasi calon penerima BLT-DD, menilai tujuh kriteria kerentanan, lalu meninjau urutan prioritas. Satu basis kode Flutter dijalankan sebagai aplikasi Web dan Android.
 
-> **Status jujur:** aplikasi berjalan dalam **mode demo** (data di memori) dan sudah diuji otomatis dengan `flutter analyze` + `flutter test`. Sejak minggu 9, halaman masuk dilengkapi **pendaftaran akun** dan perpindahan halaman mengikuti status login (`authStateChanges()`). Setelah itu halaman masuk/daftar **ditata ulang** (gradasi merah marun dan kartu krem), **akun dibuat otomatis** ketika pengguna masuk dengan email yang belum terdaftar (mekanisme sama dengan pendaftaran), dan tautan **Lupa kata sandi** berfungsi — Firebase mengirim tautan atur ulang sungguhan, mode demo menjelaskan keterbatasannya. Project Firebase `bltdd-prioritas-6f007` (paket Spark gratis) sudah dibuat, Authentication Email/Password aktif, dan alur masuk/daftar/keluar/pemulihan sesi/akun otomatis/lupa kata sandi **diuji nyata** (9 kasus, lihat [docs/PENGUJIAN.md](docs/PENGUJIAN.md) tabel A2). Cloud Firestore belum dibuat sehingga isi Beranda pada mode Firebase masih memuat (lingkup minggu 10). Firebase Hosting belum di-deploy. APK debug berhasil dibangun melalui GitHub Actions, tetapi belum dijalankan di perangkat/emulator. Semua nama calon dan nilai adalah data sintetis; skor bukan keputusan resmi penerima bantuan.
+> **Status jujur:** aplikasi berjalan dalam **mode demo** (data di memori) dan sudah diuji otomatis dengan `flutter analyze` + `flutter test`. Sejak minggu 9, halaman masuk dilengkapi **pendaftaran akun** dan perpindahan halaman mengikuti status login (`authStateChanges()`). Setelah itu halaman masuk/daftar **ditata ulang** (gradasi merah marun dan kartu krem), **akun dibuat otomatis** ketika pengguna masuk dengan email yang belum terdaftar, dan tautan **Lupa kata sandi** berfungsi. Project Firebase `bltdd-prioritas-6f007` (paket Spark gratis) sudah dibuat dan Authentication Email/Password aktif. Sejak minggu 10 dan 11, seluruh data calon, nilai kriteria, dan hasil prioritas **dipindahkan ke Cloud Firestore** dengan tiga koleksi (`users`, `calon_penerima`, `hasil_prioritas`), dibaca lewat `StreamBuilder` sehingga perubahan dari petugas lain langsung terlihat, dan dilindungi aturan kepemilikan. Cloud Firestore sudah **aktif dan diuji nyata**: database `(default)` dibuat di lokasi Jakarta, aturan keamanan diterbitkan lewat CLI, aplikasi menulis lima dokumen calon dan satu snapshot hasil, dan keduanya tetap ada setelah halaman dimuat ulang. Aturan diuji 12 kasus langsung ke Firestore (semuanya sesuai harapan). Yang belum: rules belum dijalankan di Emulator Suite, Hosting belum di-deploy, dan sebagian tangkapan layar Console belum diambil. APK debug berhasil dibangun melalui GitHub Actions, tetapi belum dijalankan di perangkat/emulator. Semua nama calon dan nilai adalah data sintetis; skor bukan keputusan resmi penerima bantuan.
 
-**Akses web:** https://bamsuti.github.io/BLT-DD-prioritas/ — diterbitkan melalui GitHub Pages. Sejak 10 November 2026, build publik terhubung ke **Firebase Authentication** project `bltdd-prioritas-6f007`: masuk dengan akun terdaftar (mis. `petugas.desa.b@bltdd-prioritas.test`), dan email yang belum terdaftar otomatis dibuatkan akun. Data calon tetap simulasi sampai Firestore dibuat (minggu 10), sehingga Beranda pada mode Firebase masih memuat.
+**Akses web:** https://bamsuti.github.io/BLT-DD-prioritas/ — diterbitkan melalui GitHub Pages. Sejak 10 November 2026, build publik terhubung ke **Firebase Authentication** project `bltdd-prioritas-6f007`: masuk dengan akun terdaftar (mis. `petugas.desa.b@bltdd-prioritas.test`), dan email yang belum terdaftar otomatis dibuatkan akun. Build publik di GitHub Pages masih versi sebelum Firestore disambungkan, jadi datanya masih data simulasi di memori sampai build ulang dilakukan.
 
 ## Identitas proyek
 
@@ -45,13 +45,14 @@ Ruang lingkup dibatasi pada:
 | Lupa kata sandi | Dialog mengirim tautan atur ulang via `sendPasswordResetEmail` pada mode Firebase; mode demo menjelaskan bahwa email tidak dapat dikirim | Berfungsi; diuji nyata pada project `bltdd-prioritas-6f007` |
 | Login Firebase | Email/Password via Firebase Authentication; sesi tersimpan dipulihkan; pesan kesalahan Bahasa Indonesia | Berfungsi; diuji nyata pada project `bltdd-prioritas-6f007` (9 kasus, tabel A2) |
 | Mode demo eksplisit | Akun lokal sintetis, label "Mode demo" pada layar; kotak keterangan akun demo di halaman masuk dihapus tetapi akun demo tetap berfungsi | Berfungsi, diuji otomatis |
-| Beranda | Jumlah calon, jumlah kriteria, jumlah hasil dihitung dari data termuat; pintasan navigasi | Berfungsi |
-| Data calon (CRUD) | Tambah, lihat, ubah, hapus dengan dialog konfirmasi | Berfungsi di mode demo, diuji otomatis |
-| Validasi form | ID simulasi, nama, dusun wajib; ID duplikat ditolak; tujuh nilai kriteria | Berfungsi, diuji otomatis |
-| Penilaian | Tujuh kriteria + bobot demo + tombol isi nilai | Berfungsi |
-| Hasil prioritas | Skor 0–100, urut menurun, penjelasan rumus, disclaimer | Berfungsi |
+| Beranda | Jumlah calon, jumlah kriteria, jumlah hasil dibaca langsung dari Firestore lewat `StreamBuilder`; sapaan memakai nama profil; tiga besar calon ditampilkan | Berfungsi, diuji otomatis |
+| Data calon (CRUD) | Tambah, lihat, ubah, hapus dengan dialog konfirmasi; ID dokumen = `idSimulasi` sehingga ID ganda ditolak transaksi | Berfungsi, diuji otomatis |
+| Validasi form | ID simulasi (`SIM-001`), nama 3–40 karakter, dusun wajib; C2 berupa angka 1–15; C1 serta C3–C7 dropdown 1–5 | Berfungsi, diuji otomatis |
+| Penilaian | Tujuh kriteria + bobot demo, peringatan bila ada nilai kosong, tombol Proses Prioritas | Berfungsi, diuji otomatis |
+| Hasil prioritas | Dibaca dari snapshot `hasil_prioritas`, bukan dihitung ulang; skor 0–100, urut menurun, penjelasan rumus, disclaimer | Berfungsi, diuji otomatis |
 | Navigasi responsif | `NavigationBar` (< 760 px) dan `NavigationRail` (≥ 760 px) | Berfungsi, diuji otomatis |
-| Firebase Auth + Firestore | Auth aktif saat `--dart-define` lengkap dan sudah diuji nyata; Firestore belum dibuat sehingga data calon masih mode demo | Auth diuji nyata; Firestore menunggu minggu 10 |
+| Firestore (minggu 10) | Tiga koleksi `users`, `calon_penerima`, `hasil_prioritas`; nilai ditulis sebagai field datar `c1`–`c7`; snapshot disimpan per proses | Berfungsi dan diuji langsung pada project nyata |
+| Ubah vs timpa (minggu 11) | `update()` hanya menyentuh field yang berubah sehingga `createdAt`/`dibuatOleh` tetap utuh; ubah dan hapus dibatasi pembuat atau admin, di kode maupun di rules | Berfungsi, diuji otomatis dan diuji langsung ke Firestore |
 
 ## Tujuh kriteria dan bobot demo
 
@@ -66,12 +67,12 @@ Ruang lingkup dibatasi pada:
 | C7 | Tabungan keluarga | 15% |
 | | **Total** | **100%** |
 
-Skala nilai 1–5, di mana **nilai lebih tinggi berarti kondisi lebih rentan**. Karena itu seluruh kriteria diperlakukan sebagai *benefit* pada perhitungan demo.
+Skala nilai 1–5, di mana **nilai lebih tinggi berarti kondisi lebih rentan**. Karena itu seluruh kriteria diperlakukan sebagai *benefit* pada perhitungan demo. Satu pengecualian: **C2 bukan skala 1–5** karena isinya jumlah anggota keluarga yang ditanggung, jadi nilainya 1–15 dan pembaginya juga 15.
 
 Rumus SAW (Simple Additive Weighting) demo:
 
 ```
-rᵢⱼ = xᵢⱼ / 5
+rᵢⱼ = xᵢⱼ / batasⱼ            batas = 15 untuk C2, 5 untuk kriteria lain
 Vᵢ  = Σ (wⱼ × rᵢⱼ)          untuk tujuh kriteria
 Skor = Vᵢ × 100
 ```
@@ -79,10 +80,17 @@ Skor = Vᵢ × 100
 Contoh: SIM-001 memiliki nilai C1–C7 = 5, 4, 4, 4, 3, 4, 5.
 
 ```
-V = (0,20×1,0) + (0,15×0,8) + (0,15×0,8) + (0,15×0,8)
-  + (0,10×0,6) + (0,10×0,8) + (0,15×1,0) = 0,85
-Skor akhir = 85,0
+C1 5/5 = 1,000 × 0,20 = 0,200
+C2 4/15 = 0,267 × 0,15 = 0,040
+C3 4/5 = 0,800 × 0,15 = 0,120
+C4 4/5 = 0,800 × 0,15 = 0,120
+C5 3/5 = 0,600 × 0,10 = 0,060
+C6 4/5 = 0,800 × 0,10 = 0,080
+C7 5/5 = 1,000 × 0,15 = 0,150
+V = 0,770 → skor akhir 77,0
 ```
+
+Kalau C2 memakai pembagi 5 seperti kriteria lain, satu keluarga dengan 15 tanggungan akan mendapat nilai 3,0 — melebihi batas skala — dan skornya bisa menembus 100. Pembagi 15 membuat semua kriteria berada di rentang 0–1 sebelum dikalikan bobot.
 
 Bobot, skala, dan arah benefit/cost masih asumsi demo dan belum divalidasi dengan dosen atau ketentuan resmi BLT-DD.
 
@@ -141,30 +149,56 @@ Bagian demo memakai rekaman runtime aplikasi yang benar-benar dijalankan (login 
 
 ```
 lib/
-├── main.dart                  # bootstrap + gerbang login/mode dokumentasi
-├── config/firebase_config.dart# opsi Firebase dari --dart-define
-├── core/theme.dart            # warna, tema Material 3
-├── data/data_simulasi.dart    # lima calon sintetis SIM-001..SIM-005
-├── models/candidate_model.dart# Criterion, Candidate, rumus SAW, ranking
+├── main.dart                    # bootstrap + gerbang login/mode dokumentasi
+├── config/firebase_config.dart  # opsi Firebase dari --dart-define
+├── core/theme.dart              # warna, tema Material 3
+├── data/data_simulasi.dart      # lima calon sintetis SIM-001..SIM-005
+├── models/
+│   ├── kriteria.dart            # tujuh kriteria, bobot, batas nilai
+│   ├── calon_penerima.dart      # model calon + toMap/toMapPerubahan + skor SAW
+│   ├── hasil_prioritas.dart     # snapshot peringkat per proses
+│   └── pengguna.dart            # profil petugas
+├── services/
+│   ├── layanan_data.dart        # kontrak: apa saja yang boleh dilakukan UI
+│   ├── layanan_firestore.dart   # isi kontrak dengan Cloud Firestore
+│   ├── layanan_memori.dart      # isi kontrak dengan data di memori (demo/test)
+│   ├── app_backend.dart         # urusan login Firebase + memilih layanan
+│   └── pengecualian.dart        # DataGanda, ProsesPrioritas, OperasiDitolak
+├── utils/
+│   ├── validasi_calon.dart      # aturan isi form
+│   ├── pesan_kesalahan.dart     # kode error Firebase → kalimat Indonesia
+│   └── waktu.dart               # Timestamp/DateTime → DateTime?
 ├── pages/
 │   ├── login_page.dart
-│   ├── app_shell.dart         # AppBar, navigasi responsif, CRUD, logout
+│   ├── app_shell.dart           # tiga stream dibuat sekali di sini
 │   ├── beranda_page.dart
-│   ├── data_calon_page.dart   # daftar + dialog form tujuh kriteria
+│   ├── data_calon_page.dart     # daftar + dialog form tujuh kriteria
 │   ├── penilaian_page.dart
 │   └── hasil_prioritas_page.dart
-├── services/app_backend.dart  # mode demo + Firebase Auth/Firestore
-└── widgets/app_widgets.dart   # SummaryCard, SectionCard, InfoBanner, dll.
-test/widget_test.dart          # 31 pengujian otomatis
-tools/capture_screenshots.js   # skrip screenshot runtime
-video/                         # sumber video Remotion + narasi Edge TTS
-docs/                          # rancangan, Firebase, pengujian, presentasi
-docs/video/                    # hasil render video penjelasan (MP4)
-firestore.rules                # draft aturan akses berbasis role
-firebase.json                  # konfigurasi Firestore rules + Hosting
+└── widgets/app_widgets.dart     # SummaryCard, SectionCard, InfoBanner, dll.
+test/
+├── layanan_memori_test.dart     # 26 test aturan bisnis + model
+└── widget_test.dart             # 26 test alur layar
+tools/capture_screenshots.js     # skrip screenshot runtime
+video/                           # sumber video Remotion + narasi Edge TTS
+docs/                            # rancangan, Firebase, pengujian, presentasi
+firestore.rules                  # aturan akses berbasis role + kepemilikan
+firebase.json                    # konfigurasi Firestore rules + Hosting
 ```
 
-Alur data: `AppShell` memuat daftar calon dari `AppBackend` → halaman menerima `List<Candidate>` → form mengirim `Candidate` kembali → backend menyimpan (memori atau Firestore) → daftar dimuat ulang → skor dihitung ulang oleh `rankCandidates()`.
+Alur data sekarang satu arah dan tidak ada yang menyimpan salinan di halaman:
+
+```
+UI (StreamBuilder)  →  LayananData  →  LayananFirestore / LayananMemori
+        ↑                                        │
+        └──────────── stream perubahan ──────────┘
+```
+
+`AppShell` membuat tiga stream sekali (`streamPengguna`, `streamCalonPenerima`, `streamHasilTerbaru`) lalu membagikannya ke keempat halaman. Stream sengaja tidak dibuat di dalam `build()`: kalau dibuat di sana, setiap kali layar digambar ulang langganan baru terbentuk, tampilan berkedip, dan kuota baca Firestore cepat habis.
+
+Saat petugas menekan simpan, halaman **tidak** memuat ulang daftar secara manual. Yang terjadi: layanan menulis ke Firestore → Firestore memberi tahu stream → `StreamBuilder` menggambar ulang. Efek sampingnya, data yang diubah petugas lain di perangkat lain ikut muncul tanpa tombol refresh.
+
+Pemisahan `LayananData` (kontrak) dari isinya ada dua alasan. Pertama, widget test bisa memakai `LayananMemori` tanpa menyentuh `FirebaseFirestore.instance`. Kedua, aturan bisnis (tolak ID ganda, tolak proses saat nilai kosong, jangan hapus data orang lain) hanya ditulis sekali dan berlaku di kedua implementasi.
 
 ## Alur pengguna
 
@@ -202,7 +236,7 @@ flutter build web
 
 Akun demo lokal:
 
-- Email: `demo@blt-dd.local`
+- Email: `petugas@desa.id`
 - Kata sandi: `demo123`
 
 Akun ini hanya berlaku pada mode demo dan bukan Firebase Authentication. Jangan memakai kata sandi ini untuk akun nyata. Kotak keterangan akun demo pada halaman masuk dihapus, tetapi akun tersebut tetap berfungsi. Selain itu, masuk dengan email lain yang belum terdaftar pada mode demo otomatis membuat akun demo baru dengan kata sandi yang diketik.
@@ -258,15 +292,52 @@ Untuk web publik di GitHub Pages, workflow membaca nilai yang sama dari reposito
 
 **Sudah dilakukan (minggu 9):** project `bltdd-prioritas-6f007` dibuat pada paket Spark gratis, Authentication Email/Password diaktifkan, aplikasi dibangun dengan nilai `--dart-define` di atas, dan alur masuk/daftar/keluar/pemulihan sesi diuji nyata (tabel A2 di [docs/PENGUJIAN.md](docs/PENGUJIAN.md)). Nilai konfigurasi tidak disimpan di repo — disuntikkan saat build, sehingga tetap aman.
 
-**Yang belum dilakukan:** Firestore belum dibuat (data calon masih simulasi pada mode Firebase — Beranda memuat berputar), akun petugas belum diberi role di `users/{uid}`, rules belum diuji di Emulator Suite, dan Hosting belum di-deploy.
+**Sudah dilakukan (minggu 10–11):** Cloud Firestore diaktifkan pada project `bltdd-prioritas-6f007` (database `(default)`, lokasi `asia-southeast2`, edisi Standard, paket Spark), aturan keamanan diterbitkan lewat `firebase deploy --only firestore:rules`, dan aplikasi diuji langsung: login, lima data awal, Proses Prioritas, serta muat ulang halaman. Aturan diuji 12 kasus lewat API.
+
+**Yang belum dilakukan:** rules belum dijalankan di Emulator Suite, sebagian tangkapan layar Firebase Console belum diambil, dan Hosting belum di-deploy.
+
+## Cloud Firestore (minggu 10–11)
+
+Firestore di project `bltdd-prioritas-6f007` sudah aktif. Database bawaan `(default)` dibuat 24 November 2026 di lokasi `asia-southeast2` (Jakarta), edisi Standard, tipe Firestore Native, paket Spark tanpa billing.
+
+Menerbitkan aturan keamanan dari komputer sendiri:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore:rules --project bltdd-prioritas-6f007
+```
+
+Memeriksa database yang ada:
+
+```bash
+firebase firestore:databases:list --project bltdd-prioritas-6f007
+```
+
+### Hasil uji langsung ke Firestore
+
+| Yang diuji | Cara | Hasil |
+|---|---|---|
+| Aplikasi menulis data awal | Login lewat Chrome, Beranda dibuka | 5 dokumen `SIM-001`–`SIM-005` tercipta, `c1`–`c7` terisi, `createdAt` bertipe timestamp |
+| Aplikasi membaca real-time | Halaman Beranda dan Data Calon | Lima calon tampil dari Firestore, bukan dari memori |
+| Data bertahan setelah refresh | Tekan F5 | Sesi dipulihkan, sapaan dan daftar calon tetap tampil |
+| Proses Prioritas | Tekan tombol di halaman Penilaian | 1 dokumen `hasil_prioritas`: periode `2026-11`, metode SAW, 5 calon, 5 entri peringkat; aplikasi pindah ke halaman Hasil |
+| Aturan keamanan (12 kasus) | Permintaan langsung ke Firestore API dengan dua akun | 12/12 sesuai harapan: tanpa login ditolak, role tidak bisa dinaikkan sendiri, menulis atas nama orang lain ditolak, ubah/hapus milik petugas lain ditolak, snapshot tidak bisa diubah atau dihapus |
+
+Tangkapan layar bukti: `docs/screenshots/runtime/40-minggu10-beranda-firestore.png`, `41-minggu10-setelah-refresh.png`, `42-minggu10-penilaian.png`, dan `43-minggu10-hasil-snapshot.png`.
+
+Satu temuan yang perlu dicatat: pada percobaan pertama, menekan F5 melempar pengguna kembali ke halaman Login karena `initialize()` tidak memulihkan sesi. Sudah diperbaiki — `initialize()` kini membaca `FirebaseAuth.instance.currentUser` lalu memulihkan sesi dan menyegarkan profil.
 
 ## Keamanan dan privasi
 
 - Tidak ada password, private key, token, atau service account di repository ini.
-- Kredensial demo (`demo@blt-dd.local` / `demo123`) adalah akun sintetis internal mode demo, bukan akun layanan nyata.
+- Kredensial demo (`petugas@desa.id` / `demo123`) adalah akun sintetis internal mode demo, bukan akun layanan nyata.
 - Data contoh memakai label fiktif (`Calon Simulasi A`–`E`, `SIM-001`–`SIM-005`), bukan NIK atau data warga.
-- `firestore.rules` **tidak** membuka akses publik: hanya user terautentikasi dengan dokumen `users/{uid}` berrole `admin`/`petugas` yang boleh mengakses data operasional, dan dokumen `users` tidak dapat ditulis dari client.
-- Rules masih draft dan wajib diuji di lingkungan non-produksi sebelum dipakai.
+- `firestore.rules` **tidak** membuka akses publik. Yang boleh membaca data operasional hanya pengguna yang sudah login dan punya profil `users/{uid}` dengan role `petugas` atau `admin`. Semua koleksi lain ditolak.
+- Menambah calon wajib menyertakan `dibuatOleh` sama dengan UID yang sedang login; mengubah dan menghapus hanya boleh oleh pembuatnya atau admin. Ini yang mencegah satu petugas membatalkan pekerjaan petugas lain.
+- `hasil_prioritas` boleh ditambah tetapi tidak boleh diubah atau dihapus siapa pun. Snapshot yang bisa diedit tidak lagi bisa dipakai sebagai bukti peringkat suatu periode.
+- Role tidak bisa dinaikkan sendiri dari aplikasi; `users` hanya boleh diubah pemiliknya dan nilai `role` harus tetap sama.
+- Rules sudah disesuaikan dengan kode, tetapi **belum diuji di Emulator Suite** dan wajib diuji di lingkungan non-produksi sebelum dipakai sungguhan.
 
 ## Pengujian
 
@@ -277,7 +348,7 @@ Seluruh pengujian dijalankan mandiri oleh pembuat: test otomatis dan screenshot 
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
 | Analisis statis | `flutter analyze` | **No issues found** |
-| Test otomatis | `flutter test` | **31 test, semua lulus** |
+| Test otomatis | `flutter test` | **52 test, semua lulus** |
 | Build Web | `flutter build web` | **Berhasil** |
 | Screenshot runtime | Chrome headless terhadap build Web dan demo live | **39 file** (14 utama + 2 bukti SnackBar/hasil + 13 bukti masuk/daftar/akun otomatis/lupa sandi mode demo + 1 Console + 9 bukti Firebase) |
 | Uji masuk/daftar (minggu 9) | Chrome headless mengisi form login/daftar pada build Web biasa | **14/14 kasus sesuai harapan** (MD-1 s.d. MD-14) |
@@ -287,12 +358,15 @@ Seluruh pengujian dijalankan mandiri oleh pembuat: test otomatis dan screenshot 
 | Deploy web (GitHub Pages) | Workflow `Deploy Web to GitHub Pages` | **Berhasil**; halaman publik merespons 200 dan tampilan login terverifikasi |
 | Build Android | GitHub Actions `flutter build apk --debug` | **Berhasil**; belum dijalankan di perangkat |
 | Firebase Auth | Build dengan `--dart-define` project `bltdd-prioritas-6f007` | **Diuji nyata**; 9/9 kasus (daftar, masuk, keluar, sesi bertahan, akun otomatis, lupa kata sandi, 2 pesan galat) |
-| Firebase Firestore | — | **Belum dibuat/diuji** (lingkup minggu 10) |
+| Firebase Firestore | Layanan memori + widget test | **Kode selesai dan diuji** (23 test layanan); belum dijalankan pada project Firebase nyata |
 | Firebase Hosting | — | **Belum di-deploy** |
 
-CI: [GitHub Actions](https://github.com/Bamsuti/BLT-DD-prioritas/actions) menjalankan analyze, 31 test, build Web, dan build APK debug pada setiap push ke `main`. Hasil terbaru dapat dilihat langsung di halaman Actions.
+CI: [GitHub Actions](https://github.com/Bamsuti/BLT-DD-prioritas/actions) menjalankan analyze, 52 test, build Web, dan build APK debug pada setiap push ke `main`. Hasil terbaru dapat dilihat langsung di halaman Actions.
 
-Cakupan 31 test otomatis: tujuh kriteria & total bobot, rentang skor, urutan ranking, tie-break, serialisasi dan kontrak field Firestore, CRUD mode demo, penolakan ID duplikat, login demo salah/benar, validasi email & kata sandi, pendaftaran akun (ulangi kata sandi tidak sama, email sudah dipakai, akun baru langsung masuk, akun baru dipakai masuk kembali), pembuatan akun otomatis saat masuk dengan email belum terdaftar (backend + halaman), lupa kata sandi (dialog dan penjelasan mode demo), logout, navigasi lebar/sempit, validasi form, tambah/ubah/hapus, SnackBar data tersimpan, empty state "Belum ada data", perubahan nilai memengaruhi skor, dan mode dokumentasi.
+Cakupan 52 test otomatis:
+
+- **Aturan bisnis dan model (26 test, `test/layanan_memori_test.dart`)** — tujuh kriteria dan total bobot 100%, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor 0–100, skor SIM-001 = 77,0, C2 = 15 menghasilkan skor tepat 100, isi `toMap` (audit lengkap) versus `toMapPerubahan` (tanpa `createdAt`/`dibuatOleh`), bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong maupun saat nilai belum lengkap, urutan snapshot, proses kedua menambah dokumen (bukan menimpa), `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, hapus data yang tidak ada ditolak, profil hanya dibuat sekali, dan format periode.
+- **Alur layar (26 test, `test/widget_test.dart`)** — login demo salah/benar, validasi email dan kata sandi, pendaftaran akun, akun otomatis saat masuk, lupa kata sandi, keluar, sapaan memakai nama profil, navigasi lebar/sempit, form kosong ditolak per kolom, format ID salah, ID ganda ditolak, tambah dan ubah calon, ID terkunci saat mengubah, batal dan lanjut pada dialog hapus, perubahan nilai mengubah skor (C1 → 61,0), Proses Prioritas menyimpan snapshot dan membuka halaman hasil, keadaan kosong halaman hasil, serta mode dokumentasi.
 
 Matriks skenario lengkap beserta status per skenario: [docs/PENGUJIAN.md](docs/PENGUJIAN.md).
 
@@ -302,7 +376,7 @@ Matriks skenario lengkap beserta status per skenario: [docs/PENGUJIAN.md](docs/P
 |---|---|
 | Kode inti, form, navigasi | Selesai, `flutter analyze` bersih |
 | Mode demo in-memory | Berfungsi, diuji otomatis |
-| Test otomatis | 31/31 lulus |
+| Test otomatis | 52/52 lulus |
 | Masuk dan daftar (minggu 9) | Selesai; mode demo diuji otomatis + Chrome headless (14 kasus) dan mode Firebase nyata (9 kasus, tabel A2) |
 | Build Web | Berhasil |
 | Screenshot runtime | Tersedia dan diambil dari build Web |
@@ -311,19 +385,21 @@ Matriks skenario lengkap beserta status per skenario: [docs/PENGUJIAN.md](docs/P
 | Deploy web | GitHub Pages aktif; sejak 10 November 2026 build publik terhubung Firebase Authentication (`bltdd-prioritas-6f007`) |
 | Scaffold Android | Tersedia (Gradle Kotlin DSL, `minSdk` mengikuti Flutter, izin INTERNET) |
 | Build Android | APK debug berhasil dibangun di GitHub Actions; belum diuji di perangkat/emulator |
-| Firebase Auth + Firestore | Auth terhubung ke `bltdd-prioritas-6f007` dan diuji nyata (A2); Firestore belum dibuat |
+| Firebase Auth + Firestore | Auth terhubung dan diuji nyata (A2); Firestore aktif sejak 24 November 2026 dan diuji langsung dari aplikasi |
 | Login Firebase | Alur Email/Password, pemulihan sesi, akun otomatis saat masuk, lupa kata sandi, dan pesan error lulus uji nyata; akun terdaftar terverifikasi di Console |
-| Firestore rules | Draft; belum diuji/deploy |
-| CI GitHub Actions | Berjalan pada setiap push: analyze, 31 test, build Web, build APK debug |
+| Firestore (minggu 10) | Tiga koleksi, field datar `c1`–`c7`, ID dokumen = `idSimulasi`, transaksi penolak ID ganda, snapshot per proses — selesai dan diuji lewat layanan memori |
+| CRUD dan kepemilikan (minggu 11) | `set()` untuk tambah, `update()` untuk ubah (jejak audit utuh), hapus berkonfirmasi dengan batas pembuat/admin — selesai dan diuji |
+| Firestore rules | Ditulis ulang sesuai kode (role + kepemilikan + snapshot tak berubah); belum diuji di Emulator Suite dan belum di-deploy |
+| CI GitHub Actions | Berjalan pada setiap push: analyze, 52 test, build Web, build APK debug |
 | Firebase Hosting | Belum di-deploy |
 
 ## Roadmap
 
-1. Membuat Firestore, menguji CRUD + rules di Emulator Suite (project dan Auth Email/Password sudah selesai pada minggu 9).
-2. Menguji rules (user tanpa role, role petugas, akses tulis `users`).
+1. ~~Mengaktifkan Cloud Firestore dan menerbitkan rules~~ — selesai 24 November 2026 (database `(default)` di Jakarta, rules terbit lewat CLI).
+2. Menguji rules di Emulator Suite supaya kasus penolakan bisa diulang otomatis, bukan manual seperti sekarang.
 3. Build dan uji APK di perangkat/emulator Android.
 4. Deploy Firebase Hosting setelah build Web final.
-5. Menyimpan snapshot hasil per periode + versi bobot dan audit trail.
+5. Menambahkan versi bobot ke dokumen `hasil_prioritas` supaya hasil lama tetap sah bila bobot berubah, sekaligus halaman riwayat per periode.
 6. Validasi persona, bobot, subkriteria, dan formula bersama dosen/petugas.
 
 Rincian: [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -341,6 +417,7 @@ Rincian: [docs/ROADMAP.md](docs/ROADMAP.md).
 - [Rancangan database](docs/rancangan/DATABASE.md)
 - [Panduan Firebase](docs/firebase/SETUP_FIREBASE.md)
 - [Matriks pengujian](docs/PENGUJIAN.md)
+- [Laporan modul minggu 10 (BLT-DD)](docs/modul/modul-minggu-10-firestore-blt-dd-prioritas.docx) dan [minggu 11](docs/modul/modul-minggu-11-crud-edit-hapus.docx) — latihan sudah terisi
 - [Panduan presentasi UTS](docs/PRESENTASI_UTS.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Keterangan screenshot](docs/screenshots/README.md)

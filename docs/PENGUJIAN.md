@@ -22,7 +22,7 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
 | Analisis statis | `flutter analyze` | `No issues found!` |
-| Test otomatis | `flutter test` | `00:09 +31: All tests passed!` |
+| Test otomatis | `flutter test` | `00:15 +49: All tests passed!` |
 | Build Web | `flutter build web --dart-define=SCREENSHOT_MODE=true` | `√ Built build\web` |
 | Screenshot runtime | `tools/capture_screenshots.js` + tangkapan live Pages | 39 PNG (7 halaman × desktop/mobile + SnackBar, hasil enam calon, 13 bukti mode demo, 1 Console, dan 9 bukti Firebase) |
 | Uji masuk/daftar (minggu 9) | Chrome headless mengisi form login/daftar pada build Web biasa | 14/14 kasus sesuai harapan (tabel A1) |
@@ -31,15 +31,15 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 | CI | GitHub Actions run #7 | Semua langkah berhasil |
 | Uji live Pages | Chrome headless ke demo publik | Form kosong ditolak per kolom; SnackBar "Data Calon Simulasi Enam (SIM-006) tersimpan." dan baris baru tampil; SIM-006 masuk peringkat hasil |
 | Firebase Auth | `createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `authStateChanges()` | Diuji nyata terhadap project `bltdd-prioritas-6f007` (tabel A2) |
-| Firebase Firestore | — | Belum dibuat/diuji (lingkup minggu 10; minggu 9 hanya Authentication) |
+| Firebase Firestore | Layanan memori (`LayananMemori`) dan widget test | Kode selesai dan diuji (23 test aturan bisnis); belum dijalankan pada project Firebase nyata |
 
 Contoh keluaran terminal yang tercatat:
 
 ```
 Analyzing _final_repo...
-No issues found! (ran in 68.6s)
+No issues found! (ran in 12.7s)
 
-00:09 +31: All tests passed!
+00:15 +49: All tests passed!
 ```
 
 ## Matriks skenario
@@ -96,7 +96,7 @@ Setelah project `bltdd-prioritas-6f007` dibuat (paket Spark gratis) dan Authenti
 | FB-8 | Masuk dengan email belum terdaftar | Mode masuk, email baru `petugas.otomatis@bltdd-prioritas.test` + kata sandi | `signInWithEmailAndPassword` gagal (`invalid-credential`) lalu `createUserWithEmailAndPassword` membuat akun; SnackBar "…akun dibuat otomatis…" dan langsung di Beranda | **Lulus** | Widget test `Membuat akun otomatis saat masuk dengan email baru`; `30-firebase-akun-otomatis-beranda.png` |
 | FB-9 | Lupa kata sandi | Isi email, tekan "Lupa kata sandi?", tekan Kirim | `sendPasswordResetEmail` sukses; SnackBar "Tautan atur ulang kata sandi telah dikirim ke …" | **Lulus** | `31-firebase-lupa-sandi-dialog.png`; `32-firebase-lupa-sandi-terkirim.png` |
 
-Catatan A2: isi Beranda pada mode Firebase menampilkan indikator pemuatan karena Firestore belum dibuat — sumber data calon masih mode demo; pembuatan Firestore adalah lingkup minggu 10. Kasus FB-1 dan FB-3 memakai akun `petugas.desa.c@…` hasil pendaftaran FB-2; FB-8 membuat akun `petugas.otomatis@…` langsung dari halaman masuk tanpa mode daftar, membuktikan pembuatan akun otomatis di server nyata. Tangkapan layar Console (`19-firebase-console-users.png`) diambil pada 9 November 2026 langsung dari Authentication → Users sehingga menampilkan seluruh empat akun yang tersimpan di project, termasuk `petugas.desa.c@…` dan `petugas.otomatis@…` dari pengulangan terbaru.
+Catatan A2: saat tabel ini dibuat (minggu 9) Firestore belum aktif, sehingga isi Beranda pada mode Firebase masih memuat. Sejak 24 November 2026 Firestore aktif dan isi Beranda dibaca dari sana (lihat bagian F). Kasus FB-1 dan FB-3 memakai akun `petugas.desa.c@…` hasil pendaftaran FB-2; FB-8 membuat akun `petugas.otomatis@…` langsung dari halaman masuk tanpa mode daftar, membuktikan pembuatan akun otomatis di server nyata. Tangkapan layar Console (`19-firebase-console-users.png`) diambil pada 9 November 2026 langsung dari Authentication → Users sehingga menampilkan seluruh empat akun yang tersimpan di project, termasuk `petugas.desa.c@…` dan `petugas.otomatis@…` dari pengulangan terbaru.
 
 ### B. Data calon (CRUD dan validasi)
 
@@ -163,9 +163,31 @@ Catatan: F-1, F-2, F-3, F-4, F-5, F-6, F-7 dijalankan melalui test otomatis; F-1
 | T-35 | Build Android debug | APK terbentuk dan berjalan | **Lulus (build)** | APK debug berhasil dibangun di CI; belum diinstal/dijalankan di perangkat |
 | T-36 | GitHub Actions | Analyze, test, build Web/APK hijau | **Lulus** | [Run #7](https://github.com/Bamsuti/BLT-DD-prioritas/actions/runs/40902045482) selesai dengan status success |
 
-## Cakupan test otomatis (31 test)
+### F. Cloud Firestore dan CRUD (minggu 10–11, diuji langsung)
 
-`test/widget_test.dart` berisi 31 test: 6 test model/perhitungan, 4 test layanan (demo + Firebase), dan 21 widget test. Test mencakup validasi login, kredensial demo, pendaftaran akun (mode daftar, ulangi kata sandi, email sudah dipakai, akun baru langsung masuk, akun baru dipakai masuk kembali), pembuatan akun otomatis saat masuk dengan email belum terdaftar (backend dan halaman), lupa kata sandi (dialog dan penjelasan mode demo), logout, CRUD, duplikat ID, konfirmasi hapus, perhitungan skor, tie-break, kontrak Firestore, navigasi responsif, dan mode dokumentasi.
+Diuji pada 24 November 2026 terhadap project `bltdd-prioritas-6f007` setelah database `(default)` dibuat dan aturan diterbitkan lewat `firebase deploy --only firestore:rules`.
+
+| ID | Kasus | Cara uji | Hasil yang diharapkan | Status | Bukti |
+|---|---|---|---|---|---|
+| F-01 | Aplikasi menulis data awal | Login di Chrome, Beranda dibuka | 5 dokumen `SIM-001`–`SIM-005` tercipta dengan `c1`–`c7` dan `createdAt` bertipe timestamp | **Lulus** | `40-minggu10-beranda-firestore.png`; pemeriksaan isi lewat Firestore API |
+| F-02 | Data bertahan setelah refresh | Tekan F5 | Sesi dipulihkan, sapaan dan daftar calon tetap tampil | **Lulus setelah perbaikan** | `41-minggu10-setelah-refresh.png`; semula gagal karena `initialize()` tidak memulihkan sesi |
+| F-03 | Proses Prioritas menyimpan snapshot | Tekan tombol Proses Prioritas | 1 dokumen `hasil_prioritas`: periode `2026-11`, SAW, 5 calon, 5 entri peringkat | **Lulus** | `43-minggu10-hasil-snapshot.png`; peringkat 1 SIM-001 skor 77,0 |
+| F-04 | Baca tanpa login | GET collection lewat API tanpa token | Ditolak | **Lulus** | 403 |
+| F-05 | Role tidak bisa dinaikkan sendiri | PATCH `users/{uid}.role` menjadi admin | Ditolak | **Lulus** | 403 |
+| F-06 | Menulis atas nama petugas lain | PATCH `calon_penerima` dengan `dibuatOleh` uid lain | Ditolak | **Lulus** | 403 |
+| F-07 | Petugas lain mengubah data | PATCH `calon_penerima` milik akun pertama | Ditolak | **Lulus** | 403 |
+| F-08 | Petugas lain menghapus data | DELETE `calon_penerima` milik akun pertama | Ditolak | **Lulus** | 403 |
+| F-09 | Pemilik mengubah datanya | PATCH `catatan` oleh pemilik | Diterima | **Lulus** | 200 |
+| F-10 | Snapshot diubah | PATCH dokumen `hasil_prioritas` | Ditolak | **Lulus** | 403 |
+| F-11 | Snapshot dihapus | DELETE dokumen `hasil_prioritas` | Ditolak | **Lulus** | 403 |
+| F-12 | Petugas membaca daftar calon | GET `calon_penerima` dengan token | Diterima | **Lulus** | 200 |
+
+Ringkasan: 12 dari 12 kasus sesuai harapan.
+
+## Cakupan test otomatis (52 test)
+
+- `test/layanan_memori_test.dart` — 26 test: tujuh kriteria dan total bobot, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor, skor SIM-001 = 77,0, C2 = 15 menghasilkan tepat 100, isi `toMap` versus `toMapPerubahan`, bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong atau belum lengkap, urutan dan penambahan snapshot, `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, penolakan ubah/hapus data milik petugas lain, data contoh tanpa pemilik tetap bisa dirapikan, profil hanya dibuat sekali, dan format periode.
+- `test/widget_test.dart` — 26 test: validasi login, kredensial demo, pendaftaran akun, akun otomatis saat masuk, lupa kata sandi, logout, sapaan memakai nama profil, navigasi lebar/sempit, form kosong ditolak per kolom, format ID salah, ID ganda ditolak, tambah dan ubah calon, ID terkunci saat mengubah, batal dan lanjut pada dialog hapus, perubahan nilai mengubah skor, Proses Prioritas menyimpan snapshot, keadaan kosong halaman hasil, dan mode dokumentasi.
 
 ## Keterbatasan pengujian
 
@@ -174,7 +196,7 @@ Catatan: F-1, F-2, F-3, F-4, F-5, F-6, F-7 dijalankan melalui test otomatis; F-1
 - APK debug dibangun di CI, tetapi belum diinstal atau dijalankan pada perangkat/emulator.
 - Tidak ada pengujian aksesibilitas (screen reader), pengujian beban, atau pengujian keamanan dinamis.
 - Pendaftaran akun pada mode demo tersimpan di memori dan hilang saat halaman dimuat ulang; padanannya pada Firebase nyata sudah diuji (A2). Reset kata sandi sudah berfungsi dan diuji pada mode Firebase (FB-9), sedangkan verifikasi email belum diterapkan.
-- Isi Beranda pada mode Firebase menampilkan indikator pemuatan karena Firestore belum dibuat (lingkup minggu 10); Firestore, rules, dan Hosting belum diuji.
+- Firestore sudah aktif dan diuji langsung, tetapi aturan belum dijalankan di Emulator Suite sehingga kasus penolakan masih diuji manual lewat API. Hosting belum di-deploy.
 - Pengujian bersifat verifikasi fungsional mandiri, bukan validasi lapangan; tidak ada pengujian oleh petugas desa dan hasilnya tidak menunggu pengujian tersebut.
 
 ## Cara mengulang pengujian

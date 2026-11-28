@@ -1,42 +1,125 @@
 rules_version = '2';
+
+// Aturan akses Firestore untuk BLT-DD Prioritas.
+//
+// Isinya mengikuti tiga hal yang dibahas pada minggu 10 dan 11:
+//   1. hanya petugas yang sudah masuk boleh menyentuh data operasional;
+//   2. data calon hanya boleh diubah/dihapus oleh pembuatnya (atau admin);
+//   3. hasil prioritas adalah snapshot, jadi setelah dibuat tidak boleh diubah.
+//
+// Istilah "petugas" di sini berarti pengguna yang sudah login DAN punya
+// dokumen profil di /users/{uid}. Profil itu dibuat sendiri oleh aplikasi
+// saat login pertama, bukan oleh administrator.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() {
+
+    function masuk() {
       return request.auth != null;
     }
 
-    function isPetugas() {
-      return signedIn()
+    function profilSaya() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function petugas() {
+      return masuk()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'petugas'];
+        && profilSaya().role in ['petugas', 'admin'];
     }
 
+    function admin() {
+      return masuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profilSaya().role == 'admin';
+    }
+
+    // Nilai kriteria boleh kosong (petugas mengisi bertahap), tapi kalau
+    // diisi harus bilangan bulat di dalam rentangnya. C2 berbeda karena
+    // berisi jumlah tanggungan, bukan skala 1-5.
+    function nilaiMasukAkal(nilai, batas) {
+      return nilai == null || (nilai is int && nilai >= 1 && nilai <= batas);
+    }
+
+    function kriteriaMasukAkal(data) {
+      return nilaiMasukAkal(data.c1, 5)
+        && nilaiMasukAkal(data.c2, 15)
+        && nilaiMasukAkal(data.c3, 5)
+        && nilaiMasukAkal(data.c4, 5)
+        && nilaiMasukAkal(data.c5, 5)
+        && nilaiMasukAkal(data.c6, 5)
+        && nilaiMasukAkal(data.c7, 5);
+    }
+
+    // ---------------------------------------------------------------
+    // users — profil petugas
+    // ---------------------------------------------------------------
     match /users/{userId} {
-      allow read: if signedIn() && request.auth.uid == userId;
-      // Profil dan role dibuat oleh administrator melalui Firebase Console
-      // atau proses admin tepercaya, bukan oleh pengguna dari aplikasi.
-      allow write: if false;
+      // Setiap orang hanya boleh membaca profilnya sendiri.
+      allow read: if masuk() && request.auth.uid == userId;
+
+      // Profil dibuat otomatis saat login pertama. Role sengaja dipaku
+      // 'petugas' supaya tidak ada yang bisa mengangkat dirinya jadi admin
+      // lewat aplikasi. Kenaikan role dilakukan manual di Console.
+      allow create: if masuk()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'petugas';
+
+      // Nama dan email boleh diperbarui sendiri, role tidak boleh berubah.
+      allow update: if masuk()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role;
+
+      // Pengguna boleh menghapus profilnya sendiri. Ini yang dipakai tombol
+      // "Hapus akun" di dalam aplikasi: akun Authentication dihapus setelah
+      // profil di sini ikut terhapus. Tidak ada yang bisa menghapus profil
+      // orang lain.
+      allow delete: if masuk() && request.auth.uid == userId;
     }
 
-    match /calon_penerima/{document=**} {
-      allow read, write: if isPetugas();
+    // ---------------------------------------------------------------
+    // calon_penerima — data calon (ID dokumen = idSimulasi)
+    // ---------------------------------------------------------------
+    match /calon_penerima/{idSimulasi} {
+      allow read: if petugas();
+
+      allow create: if petugas()
+        && request.resource.data.dibuatOleh == request.auth.uid
+        && request.resource.data.idSimulasi == idSimulasi
+        && kriteriaMasukAkal(request.resource.data);
+
+      // Ubah hanya oleh pembuatnya atau admin, dan jejak pembuatan
+      // (dibuatOleh, createdAt) tidak boleh ikut diubah. Inilah alasan
+      // aplikasi memakai update() dengan toMapPerubahan(), bukan set().
+      allow update: if petugas()
+        && (resource.data.dibuatOleh == request.auth.uid || admin())
+        && request.resource.data.dibuatOleh == resource.data.dibuatOleh
+        && request.resource.data.createdAt == resource.data.createdAt
+        && kriteriaMasukAkal(request.resource.data);
+
+      allow delete: if petugas()
+        && (resource.data.dibuatOleh == request.auth.uid || admin());
     }
 
-    match /penilaian/{document=**} {
-      allow read, write: if isPetugas();
+    // ---------------------------------------------------------------
+    // hasil_prioritas — snapshot hasil SAW per periode
+    // ---------------------------------------------------------------
+    match /hasil_prioritas/{idHasil} {
+      allow read: if petugas();
+
+      allow create: if petugas()
+        && request.resource.data.diprosesOleh == request.auth.uid
+        && request.resource.data.jumlahCalon is int
+        && request.resource.data.jumlahCalon > 0;
+
+      // Snapshot yang sudah jadi adalah bukti proses pada suatu periode.
+      // Kalau boleh diubah, riwayat peringkat kehilangan maknanya.
+      allow update, delete: if false;
     }
 
-    match /kriteria_bobot/{document=**} {
-      allow read: if isPetugas();
-      allow write: if isPetugas();
-    }
-
-    match /hasil_prioritas/{document=**} {
-      allow read, write: if isPetugas();
-    }
-
-    match /riwayat_proses/{document=**} {
-      allow read, write: if isPetugas();
+    // Selain tiga koleksi di atas tidak ada yang boleh diakses dari client.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
