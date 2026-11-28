@@ -1,4 +1,4 @@
-package com.example.blt_dd_prioritas
+package io.github.bamsuti.bltddprioritas
 
 import io.flutter.embedding.android.FlutterActivity
 

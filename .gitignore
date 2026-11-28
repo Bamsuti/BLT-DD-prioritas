@@ -13,6 +13,7 @@ coverage/
 lib/firebase_options.dart
 android/app/google-services.json
 android/local.properties
+android/key.properties
 android/.gradle/
 android/app/debug/
 android/app/profile/
@@ -30,3 +31,6 @@ video/.remotion/
 
 # IDE metadata (dibuat ulang otomatis oleh Flutter)
 *.iml
+
+# Kotlin/Gradle build logs
+android/.kotlin/
