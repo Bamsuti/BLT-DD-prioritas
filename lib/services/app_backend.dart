@@ -1,234 +1,263 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 
-import '../config/firebase_config.dart';
-import '../data/data_simulasi.dart';
-import '../models/candidate_model.dart';
+import 'package:blt_dd_prioritas/config/firebase_config.dart';
+import 'package:blt_dd_prioritas/services/layanan_data.dart';
+import 'package:blt_dd_prioritas/services/layanan_firestore.dart';
+import 'package:blt_dd_prioritas/services/layanan_memori.dart';
+import 'package:blt_dd_prioritas/services/pengecualian.dart';
 
-/// Kegagalan autentikasi yang dapat ditampilkan langsung kepada pengguna.
-class AuthFailure implements Exception {
-  const AuthFailure(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Kegagalan operasi data yang dapat ditampilkan langsung kepada pengguna.
-class BackendFailure implements Exception {
-  const BackendFailure(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-/// Satu pintu akses data aplikasi.
+/// Titik tunggal pemilihan mode penyimpanan.
 ///
-/// Firebase hanya dipakai jika `FirebaseConfig` tersedia dan inisialisasi
-/// berhasil. Tanpa konfigurasi, aplikasi berjalan dalam mode demo dengan
-/// penyimpanan di memori dan akun demo yang terpisah dari Firebase
-/// Authentication.
+/// Satu-satunya tempat di aplikasi yang tahu apakah data disimpan di Firebase
+/// atau di memori. Halaman tidak pernah memanggil `FirebaseFirestore.instance`
+/// langsung; mereka memakai [layanan] yang bertipe [LayananData]. Pola ini
+/// membuat widget test berjalan tanpa Firebase sama sekali.
 class AppBackend {
   AppBackend._();
 
-  static const demoEmail = 'demo@blt-dd.local';
+  /// Akun demo yang dipakai test dan mode tanpa konfigurasi Firebase.
+  static const demoEmail = 'petugas@desa.id';
   static const demoPassword = 'demo123';
 
-  static bool firebaseReady = false;
-  static String? firebaseInitError;
-  static bool _demoSignedIn = false;
-  static List<Candidate> _demoData = demoCandidates();
-  // Akun tambahan hasil pendaftaran pada mode demo; hilang saat aplikasi
-  // ditutup karena tidak tersimpan di Firebase.
-  static final Map<String, String> _demoAccounts = {};
-  static final StreamController<bool> _sessionState =
-      StreamController<bool>.broadcast();
+  static bool _firebaseReady = false;
+  static LayananData _layanan = LayananMemori();
 
-  static bool get hasSession =>
-      firebaseReady ? FirebaseAuth.instance.currentUser != null : _demoSignedIn;
+  static final Map<String, String> _akunDemo = {
+    demoEmail: demoPassword,
+  };
 
-  /// Kabar setiap kali status login berubah.
+  static final _sesi = StreamController<bool>.broadcast();
+  static String? _uid;
+  static String? _email;
+
+  /// True bila Firebase terkonfigurasi dan berhasil diinisialisasi.
+  static bool get firebaseReady => _firebaseReady;
+
+  /// Implementasi penyimpanan yang sedang aktif.
+  static LayananData get layanan => _layanan;
+
+  static Stream<bool> sessionChanges() => _sesi.stream;
+
+  static bool get hasSession => _uid != null;
+
+  /// UID pengguna aktif; null saat belum masuk.
+  static String? get uid => _uid;
+
+  static String? get emailAktif => _email;
+
+  /// Menyiapkan Firebase bila konfigurasi tersedia, lalu memilih layanan.
   ///
-  /// Mode Firebase memakai `authStateChanges()` sehingga pemulihan sesi dan
-  /// keluar terdeteksi otomatis. Mode demo mengirim peristiwa saat masuk atau
-  /// keluar; nilai terkini dipakai sebagai `initialData` oleh pemakainya.
-  static Stream<bool> sessionChanges() {
-    if (firebaseReady) {
-      return FirebaseAuth.instance.authStateChanges()
-          .map((user) => user != null);
-    }
-    return _sessionState.stream;
-  }
-
+  /// Tanpa konfigurasi (mis. `flutter test` atau `flutter run` tanpa
+  /// `--dart-define`), aplikasi tetap jalan memakai [LayananMemori].
   static Future<void> initialize() async {
-    firebaseInitError = null;
-    if (!FirebaseConfig.isConfigured) {
-      firebaseReady = false;
-      return;
+    if (FirebaseConfig.isConfigured) {
+      try {
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp(options: FirebaseConfig.options);
+        }
+        _firebaseReady = true;
+      } catch (error) {
+        _firebaseReady = false;
+        debugPrint('Firebase gagal disiapkan, memakai mode demo: $error');
+      }
+    } else {
+      _firebaseReady = false;
     }
+    _layanan = _firebaseReady ? LayananFirestore() : LayananMemori();
+
+    // Memulihkan sesi yang masih tersimpan di browser. Tanpa langkah ini,
+    // menekan F5 membuat pengguna terlempar kembali ke halaman Login padahal
+    // Firebase masih mengingat akunnya.
+    if (!_firebaseReady) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    _pasangSesi(user.uid, user.email ?? '');
     try {
-      await Firebase.initializeApp(options: FirebaseConfig.options);
-      // Tunggu pemulihan sesi tersimpan agar pengguna tidak terlempar ke
-      // halaman login setiap kali aplikasi dimuat ulang.
-      await FirebaseAuth.instance.authStateChanges().first;
-      firebaseReady = true;
+      await _layanan.simpanPenggunaSaatLogin(
+        uid: user.uid,
+        email: user.email ?? '',
+      );
     } catch (error) {
-      firebaseReady = false;
-      firebaseInitError = error.toString();
+      // Profil gagal disegarkan bukan alasan menahan pengguna di Login.
+      debugPrint('Profil tidak dapat disegarkan saat memulihkan sesi: $error');
     }
   }
 
-  /// Memproses masuk dan mengembalikan `true` bila akun baru dibuat otomatis.
+  /// Masuk dengan email dan kata sandi.
   ///
-  /// Firebase menyamarkan "email belum terdaftar" dan "kata sandi salah"
-  /// menjadi `invalid-credential`. Karena itu setelah gagal masuk dicoba
-  /// pendaftaran: bila berhasil, akun dibuat otomatis; bila ditolak dengan
-  /// `email-already-in-use`, akun memang ada dan kata sandinya salah.
-  /// Mode demo memakai mekanisme yang sama dengan pendaftaran akun demo.
+  /// Mengembalikan `true` bila akun belum ada sehingga dibuat otomatis —
+  /// perilaku ini dipertahankan dari Minggu 9 agar demo di kelas tidak
+  /// terhambat oleh proses pendaftaran.
   static Future<bool> signIn(String email, String password) async {
-    if (firebaseReady) {
+    final surel = email.trim();
+    if (_firebaseReady) {
+      var akunBaru = false;
       try {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email.trim(),
+          email: surel,
           password: password,
         );
-        return false;
       } on FirebaseAuthException catch (error) {
-        if (error.code != 'invalid-credential' &&
-            error.code != 'user-not-found') {
+        if (error.code == 'user-not-found' ||
+            error.code == 'invalid-credential') {
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+            email: surel,
+            password: password,
+          );
+          akunBaru = true;
+        } else {
           rethrow;
         }
       }
-      try {
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: email.trim(),
-          password: password,
-        );
-        return true;
-      } on FirebaseAuthException catch (error) {
-        if (error.code == 'email-already-in-use') {
-          throw const AuthFailure('Email atau kata sandi tidak sesuai.');
-        }
-        rethrow;
-      }
+      final user = FirebaseAuth.instance.currentUser!;
+      await _layanan.simpanPenggunaSaatLogin(uid: user.uid, email: surel);
+      _pasangSesi(user.uid, surel);
+      return akunBaru;
     }
-    final key = email.trim().toLowerCase();
-    final stored = _demoAccounts[key];
-    if (stored != null || key == demoEmail) {
-      final cocok =
-          key == demoEmail ? password == demoPassword : stored == password;
-      if (!cocok) {
-        throw const AuthFailure('Email atau kata sandi tidak sesuai.');
-      }
-      _demoSignedIn = true;
-      _sessionState.add(true);
-      return false;
+
+    // Mode demo: akun disimpan di memori selama aplikasi hidup.
+    final tersimpan = _akunDemo[surel];
+    if (tersimpan == null) {
+      _akunDemo[surel] = password;
+      _pasangSesi(_uidDemo(surel), surel);
+      await _layanan.simpanPenggunaSaatLogin(uid: _uidDemo(surel), email: surel);
+      return true;
     }
-    // Email belum terdaftar: akun demo dibuat otomatis seperti pendaftaran.
-    _demoAccounts[key] = password;
-    _demoSignedIn = true;
-    _sessionState.add(true);
-    return true;
+    if (tersimpan != password) {
+      throw FirebaseAuthException(
+        code: 'wrong-password',
+        message: 'Kata sandi tidak sesuai.',
+      );
+    }
+    _pasangSesi(_uidDemo(surel), surel);
+    await _layanan.simpanPenggunaSaatLogin(uid: _uidDemo(surel), email: surel);
+    return false;
   }
 
-  /// Membuat akun baru lalu langsung menganggap pengguna sudah masuk.
-  ///
-  /// Mode Firebase memakai pendaftaran Email/Password. Mode demo menyimpan
-  /// akun simulasi di memori agar alur pendaftaran tetap dapat dicoba.
-  static Future<void> register(String email, String password) async {
-    if (firebaseReady) {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email.trim(),
+  /// Mendaftarkan akun baru beserta profil petugasnya.
+  static Future<void> register(
+    String email,
+    String password, {
+    String? namaLengkap,
+  }) async {
+    final surel = email.trim();
+    final nama = (namaLengkap ?? '').trim();
+    if (_firebaseReady) {
+      final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: surel,
         password: password,
       );
+      await _layanan.simpanPenggunaSaatLogin(
+        uid: cred.user!.uid,
+        email: surel,
+        namaLengkap: nama.isEmpty ? null : nama,
+      );
+      _pasangSesi(cred.user!.uid, surel);
       return;
     }
-    final key = email.trim().toLowerCase();
-    if (key == demoEmail || _demoAccounts.containsKey(key)) {
-      throw const AuthFailure('Email sudah terdaftar. Silakan masuk.');
+
+    if (_akunDemo.containsKey(surel)) {
+      throw FirebaseAuthException(
+        code: 'email-already-in-use',
+        message: 'Email sudah terdaftar.',
+      );
     }
-    _demoAccounts[key] = password;
-    _demoSignedIn = true;
-    _sessionState.add(true);
+    _akunDemo[surel] = password;
+    _pasangSesi(_uidDemo(surel), surel);
+    await _layanan.simpanPenggunaSaatLogin(
+      uid: _uidDemo(surel),
+      email: surel,
+      namaLengkap: nama.isEmpty ? null : nama,
+    );
   }
 
   static Future<void> signOut() async {
-    if (firebaseReady) {
-      await FirebaseAuth.instance.signOut();
-    } else {
-      _demoSignedIn = false;
-      _sessionState.add(false);
-    }
-  }
-
-  static Future<List<Candidate>> getCandidates() async {
-    if (!firebaseReady) return List<Candidate>.from(_demoData);
-
-    final snapshot =
-        await FirebaseFirestore.instance.collection('calon_penerima').get();
-    return snapshot.docs
-        .map((doc) => Candidate.fromMap(doc.id, doc.data()))
-        .toList();
-  }
-
-  static Future<Candidate> saveCandidate(Candidate candidate) async {
-    if (!firebaseReady) {
-      final duplicate = _demoData.any(
-        (item) =>
-            item.simulationCode.toLowerCase() ==
-                candidate.simulationCode.trim().toLowerCase() &&
-            item.id != candidate.id,
-      );
-      if (duplicate) {
-        throw const BackendFailure('ID simulasi sudah digunakan.');
+    if (_firebaseReady) {
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {
+        // Sesi lokal tetap diakhiri walau pemanggilan Firebase gagal.
       }
-      final id = candidate.id.isEmpty
-          ? 'demo-${DateTime.now().microsecondsSinceEpoch}'
-          : candidate.id;
-      final saved = candidate.copyWith(id: id);
-      final index = _demoData.indexWhere((item) => item.id == id);
-      _demoData = index == -1
-          ? [..._demoData, saved]
-          : ([..._demoData]..[index] = saved);
-      return saved;
     }
-
-    final collection = FirebaseFirestore.instance.collection('calon_penerima');
-    final doc =
-        candidate.id.isEmpty ? collection.doc() : collection.doc(candidate.id);
-    final data = candidate.toMap();
-    data['updatedAt'] = FieldValue.serverTimestamp();
-    if (candidate.id.isEmpty) {
-      data['createdAt'] = FieldValue.serverTimestamp();
-    }
-    await doc.set(data, SetOptions(merge: true));
-    return candidate.copyWith(id: doc.id);
+    _uid = null;
+    _email = null;
+    _sesi.add(false);
   }
 
-  static Future<void> deleteCandidate(String id) async {
-    if (!firebaseReady) {
-      _demoData = _demoData.where((item) => item.id != id).toList();
-      return;
+  /// Menghapus akun pengguna beserta profilnya.
+  ///
+  /// Urutannya penting. Firebase meminta autentikasi ulang bila sesi sudah
+  /// cukup lama, jadi kata sandi diverifikasi lebih dulu. Baru setelah itu
+  /// profil di `users/{uid}` dihapus dan akun Authentication dihapus. Bila
+  /// salah satu langkah gagal, akun tetap utuh — lebih baik akunnya ada
+  /// daripada separuh terhapus.
+  ///
+  /// Data calon dan snapshot hasil sengaja tidak ikut terhapus: isinya bukan
+  /// data pribadi akun, dan snapshot hasil adalah bukti proses pada periode
+  /// tertentu.
+  static Future<void> hapusAkun({
+    required String email,
+    required String password,
+  }) async {
+    if (!_firebaseReady) {
+      throw const OperasiDitolakException(
+        'Mode demo tidak dapat menghapus akun. Akun demo hanya hidup selama '
+        'aplikasi terbuka dan hilang otomatis saat aplikasi dimuat ulang.',
+      );
     }
-    await FirebaseFirestore.instance
-        .collection('calon_penerima')
-        .doc(id)
-        .delete();
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw const OperasiDitolakException(
+        'Pengguna belum masuk. Silakan masuk kembali sebelum menghapus akun.',
+      );
+    }
+
+    // 1. Autentikasi ulang: membuktikan bahwa yang menekan tombol adalah
+    //    pemilik akun, bukan sekadar orang yang memakai perangkat terbuka.
+    final kredensial = EmailAuthProvider.credential(
+      email: email.trim(),
+      password: password,
+    );
+    await user.reauthenticateWithCredential(kredensial);
+
+    // 2. Hapus profil di Firestore.
+    await _layanan.hapusProfilPengguna(user.uid);
+
+    // 3. Hapus akun di Firebase Authentication.
+    await user.delete();
+
+    _uid = null;
+    _email = null;
+    _sesi.add(false);
   }
 
-  /// Mengembalikan data dan status sesi ke kondisi awal.
-  /// Dipakai pengujian agar setiap kasus uji berdiri sendiri.
+  /// Mengembalikan seluruh keadaan ke awal. Dipakai `setUp` pada test.
+  @visibleForTesting
   static void resetForTest() {
-    firebaseReady = false;
-    firebaseInitError = null;
-    _demoSignedIn = false;
-    _demoData = demoCandidates();
-    _demoAccounts.clear();
+    _uid = null;
+    _email = null;
+    _akunDemo
+      ..clear()
+      ..[demoEmail] = demoPassword;
+    _layanan = LayananMemori();
   }
+
+  /// Email akun yang sedang masuk. Kosong bila belum ada sesi.
+  ///
+  /// Dipakai halaman "Hapus akun" untuk memastikan akun yang dihapus adalah
+  /// akun yang sedang dipakai.
+  static String? get email => _email;
+
+  static void _pasangSesi(String uid, String email) {
+    _uid = uid;
+    _email = email;
+    _sesi.add(true);
+  }
+
+  static String _uidDemo(String email) =>
+      'demo-${email.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '-')}';
 }

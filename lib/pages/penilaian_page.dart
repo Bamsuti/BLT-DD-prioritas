@@ -1,82 +1,129 @@
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
-import 'package:blt_dd_prioritas/models/candidate_model.dart';
+import 'package:blt_dd_prioritas/models/calon_penerima.dart';
+import 'package:blt_dd_prioritas/models/kriteria.dart';
+import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
-/// Halaman penilaian & prioritas: kriteria, bobot demo, dan akses
-/// memperbarui nilai calon.
+/// Halaman penilaian & prioritas.
+///
+/// Isinya tiga hal: daftar kriteria beserta bobotnya, nilai tiap calon, dan
+/// tombol Proses Prioritas. Tombol itu yang mengubah data calon menjadi
+/// snapshot peringkat di collection `hasil_prioritas`.
 class AssessmentPage extends StatelessWidget {
   const AssessmentPage({
     super.key,
-    required this.candidates,
+    required this.calonStream,
+    required this.sedangProses,
+    required this.onAdd,
     required this.onEdit,
+    required this.onProses,
     required this.onShowResults,
   });
 
-  final List<Candidate> candidates;
-  final ValueChanged<Candidate> onEdit;
+  final Stream<List<CalonPenerima>> calonStream;
+  final bool sedangProses;
+  final VoidCallback onAdd;
+  final ValueChanged<CalonPenerima> onEdit;
+  final VoidCallback onProses;
   final VoidCallback onShowResults;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const Text(
-          'Penilaian & prioritas',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.ink,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Skor demo dihitung dari tujuh kriteria berbobot. Bobot di bawah hanya contoh dan bukan ketentuan resmi BLT-DD.',
-          style: TextStyle(color: AppColors.muted),
-        ),
-        const SizedBox(height: 20),
-        SectionCard(
-          title: 'Kriteria dan bobot demo',
-          child: Column(
-            children: [
-              for (final criterion in criteria)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 34,
-                        child: Text(
-                          criterion.code,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.maroon,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              criterion.name,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              criterion.description,
+    return StreamBuilder<List<CalonPenerima>>(
+      stream: calonStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return KeadaanKosong(
+            ikon: Icons.cloud_off_outlined,
+            pesan: pesanKesalahanFirestore(snapshot.error!),
+          );
+        }
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const MemuatData();
+        }
+        final daftar = snapshot.data ?? const <CalonPenerima>[];
+        final belumLengkap = daftar.where((c) => !c.lengkap).length;
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Text(
+              'Penilaian & prioritas',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Skor dihitung dengan SAW dari tujuh kriteria berbobot. Bobot di '
+              'bawah hanya contoh dan bukan ketentuan resmi BLT-DD.',
+              style: TextStyle(color: AppColors.muted, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            SectionCard(
+              title: 'Kriteria dan bobot demo',
+              child: Column(
+                children: [
+                  for (final kriteria in criteria)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 34,
+                            child: Text(
+                              kriteria.code,
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.muted,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.maroon,
                               ),
                             ),
-                          ],
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  kriteria.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600),
+                                ),
+                                Text(
+                                  '${kriteria.description} Skala 1–${kriteria.nilaiMaks}.',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '${kriteria.weightPercent}%',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.maroon,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Divider(),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Total bobot',
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
                       Text(
-                        '${criterion.weightPercent}%',
+                        '$totalWeightPercent%',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           color: AppColors.maroon,
@@ -84,81 +131,120 @@ class AssessmentPage extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-              const Divider(),
-              Row(
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: 'Nilai calon',
+              trailing: TextButton.icon(
+                key: const Key('add-from-assessment'),
+                onPressed: onAdd,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Tambah'),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Expanded(
-                    child: Text('Total bobot', style: TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                  Text(
-                    '$totalWeightPercent%',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.maroon,
+                  if (daftar.isEmpty)
+                    const Text(
+                      'Belum ada calon. Tambahkan data terlebih dahulu.',
+                    )
+                  else
+                    for (final calon in daftar)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor:
+                              AppColors.maroon.withValues(alpha: .08),
+                          foregroundColor: AppColors.maroon,
+                          child: const Icon(Icons.person_outline),
+                        ),
+                        title: Text(
+                          '${calon.idSimulasi} — ${calon.namaLabel}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          calon.lengkap
+                              ? calon.dusun
+                              : '${calon.dusun} · nilai belum lengkap',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              calon.skorOutOf100.toStringAsFixed(1),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.maroon,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: () => onEdit(calon),
+                              child: const Text('Isi nilai'),
+                            ),
+                          ],
+                        ),
+                      ),
+                  const SizedBox(height: 16),
+                  if (belumLengkap > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        '$belumLengkap calon masih punya nilai kosong. Proses '
+                        'Prioritas akan menolak sampai semuanya terisi.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.warning,
+                        ),
+                      ),
                     ),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      FilledButton.icon(
+                        key: const Key('proses-prioritas'),
+                        onPressed: (daftar.isEmpty || sedangProses)
+                            ? null
+                            : onProses,
+                        icon: sedangProses
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.calculate_outlined),
+                        label: Text(
+                          sedangProses ? 'Memproses...' : 'Proses Prioritas',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: onShowResults,
+                        icon: const Icon(Icons.leaderboard_outlined),
+                        label: const Text('Lihat hasil prioritas'),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: 'Nilai calon',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (candidates.isEmpty)
-                const Text('Belum ada calon. Tambahkan data terlebih dahulu.')
-              else
-                for (final candidate in candidates)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.maroon.withValues(alpha: .08),
-                      foregroundColor: AppColors.maroon,
-                      child: const Icon(Icons.person_outline),
-                    ),
-                    title: Text(
-                      '${candidate.simulationCode} — ${candidate.name}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(candidate.dusun),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          candidate.scoreOutOf100.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.maroon,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: () => onEdit(candidate),
-                          child: const Text('Isi nilai'),
-                        ),
-                      ],
-                    ),
-                  ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: candidates.isEmpty ? null : onShowResults,
-                icon: const Icon(Icons.calculate_outlined),
-                label: const Text('Lihat hasil prioritas'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const InfoBanner(
-          text:
-              'Rumus demo SAW: V = Σ (nilai ÷ 5 × bobot). Semua kriteria sementara ditafsirkan sebagai indikator kerentanan (benefit). '
-              'Urutan ini hanya demonstrasi teknis; keputusan nyata harus mengikuti aturan, verifikasi, dan musyawarah yang berlaku.',
-        ),
-      ],
+            ),
+            const SizedBox(height: 16),
+            const InfoBanner(
+              text:
+                  'Rumus SAW: r = nilai ÷ batas kriteria, lalu V = Σ (bobot × r) '
+                  'dan skor akhir = V × 100. Batas C2 adalah 15 karena berupa '
+                  'jumlah tanggungan; kriteria lain 5. Urutan ini hanya '
+                  'demonstrasi teknis — keputusan nyata tetap lewat verifikasi '
+                  'dan musyawarah desa.',
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
-import 'package:blt_dd_prioritas/models/candidate_model.dart';
 
 /// Kartu ringkasan yang dipakai di Beranda.
 class SummaryCard extends StatelessWidget {
@@ -55,7 +54,8 @@ class SummaryCard extends StatelessWidget {
                     ),
                     Text(
                       caption,
-                      style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                      style:
+                          const TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -71,7 +71,12 @@ class SummaryCard extends StatelessWidget {
 
 /// Kartu bagian dengan judul, dipakai untuk mengelompokkan konten.
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.title, required this.child, this.trailing});
+  const SectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
 
   final String title;
   final Widget child;
@@ -104,30 +109,6 @@ class SectionCard extends StatelessWidget {
             child,
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Baris bobot kriteria yang dipakai di halaman Penilaian.
-class WeightRow extends StatelessWidget {
-  const WeightRow({super.key, required this.label, required this.weight});
-
-  final String label;
-  final String weight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          Text(
-            weight,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.maroon),
-          ),
-        ],
       ),
     );
   }
@@ -193,40 +174,109 @@ class ModeChip extends StatelessWidget {
   }
 }
 
+/// Keadaan kosong atau galat yang konsisten di semua halaman.
+///
+/// Tiga keadaan StreamBuilder selalu ditangani: memuat, galat, dan kosong.
+/// Widget ini melayani dua yang terakhir agar pesannya tidak ditulis ulang.
+class KeadaanKosong extends StatelessWidget {
+  const KeadaanKosong({
+    super.key,
+    required this.ikon,
+    required this.pesan,
+    this.aksi,
+  });
+
+  final IconData ikon;
+  final String pesan;
+  final Widget? aksi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(ikon, size: 44, color: AppColors.muted),
+            const SizedBox(height: 12),
+            Text(
+              pesan,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, height: 1.5),
+            ),
+            if (aksi != null) ...[
+              const SizedBox(height: 16),
+              aksi!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Indikator memuat yang dipakai seluruh halaman berbasis stream.
+class MemuatData extends StatelessWidget {
+  const MemuatData({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(32),
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+}
+
 /// Tile peringkat calon penerima.
-class CandidateRankTile extends StatelessWidget {
-  const CandidateRankTile({
+///
+/// Dipakai dua tempat: daftar calon (skor dihitung langsung) dan hasil
+/// prioritas (skor dibaca dari snapshot). Karena itu datanya diterima sebagai
+/// nilai jadi, bukan objek model tertentu.
+class CalonRankTile extends StatelessWidget {
+  const CalonRankTile({
     super.key,
     required this.rank,
-    required this.candidate,
-    this.showScore = true,
+    required this.nama,
+    required this.kode,
+    required this.dusun,
+    this.skor,
+    this.trailing,
   });
 
   final int rank;
-  final Candidate candidate;
-  final bool showScore;
+  final String nama;
+  final String kode;
+  final String dusun;
+  final double? skor;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: 5),
       leading: CircleAvatar(
-        backgroundColor: rank == 1 ? AppColors.maroon : const Color(0xFFE2E8F0),
+        backgroundColor:
+            rank == 1 ? AppColors.maroon : const Color(0xFFE2E8F0),
         foregroundColor: rank == 1 ? Colors.white : AppColors.ink,
         child: Text('$rank', style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
-      title: Text(candidate.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text('${candidate.simulationCode} · ${candidate.dusun}'),
-      trailing: showScore
-          ? Text(
-              candidate.scoreOutOf100.toStringAsFixed(1),
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.maroon,
-              ),
-            )
-          : null,
+      title: Text(nama, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text('$kode · $dusun'),
+      trailing: trailing ??
+          (skor == null
+              ? null
+              : Text(
+                  skor!.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.maroon,
+                  ),
+                )),
     );
   }
 }

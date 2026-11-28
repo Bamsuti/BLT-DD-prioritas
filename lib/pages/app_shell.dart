@@ -1,29 +1,43 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
-import 'package:blt_dd_prioritas/models/candidate_model.dart';
+import 'package:blt_dd_prioritas/models/calon_penerima.dart';
+import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
+import 'package:blt_dd_prioritas/models/pengguna.dart';
 import 'package:blt_dd_prioritas/pages/beranda_page.dart';
 import 'package:blt_dd_prioritas/pages/data_calon_page.dart';
 import 'package:blt_dd_prioritas/pages/hasil_prioritas_page.dart';
 import 'package:blt_dd_prioritas/pages/penilaian_page.dart';
 import 'package:blt_dd_prioritas/services/app_backend.dart';
+import 'package:blt_dd_prioritas/services/layanan_data.dart';
+import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
+import 'package:blt_dd_prioritas/utils/tautan_web.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
 /// Kerangka aplikasi setelah login.
 ///
-/// Menyediakan navigasi bawah (layar sempit) atau navigation rail (layar
-/// lebar), memuat data dari [AppBackend], dan menangani CRUD calon.
+/// Di sinilah tiga stream Firestore dibuat — sekali saja, lalu dibagikan ke
+/// keempat halaman. Alasannya praktis: kalau stream dibuat di dalam build(),
+/// setiap kali layar digambar ulang langganan baru terbentuk, tampilan
+/// berkedip, dan kuota baca Firestore (50.000 per hari) cepat habis.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
     this.initialIndex = 0,
     this.openCandidateDialog = false,
     this.validateFormOnOpen = false,
+    this.layanan,
+    this.uid,
   });
 
   final int initialIndex;
   final bool openCandidateDialog;
   final bool validateFormOnOpen;
+
+  /// Boleh diisi pada test supaya halaman tidak bergantung pada [AppBackend].
+  final LayananData? layanan;
+  final String? uid;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -31,10 +45,16 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late int _selected = widget.initialIndex.clamp(0, 3);
-  bool _loading = true;
-  String? _loadError;
-  List<Candidate> _candidates = <Candidate>[];
-  bool _screenshotDialogOpened = false;
+  late final LayananData _layanan = widget.layanan ?? AppBackend.layanan;
+  late final String _uid = widget.uid ?? AppBackend.uid ?? '';
+
+  late final Stream<Pengguna?> _penggunaStream = _layanan.streamPengguna(_uid);
+  late final Stream<List<CalonPenerima>> _calonStream =
+      _layanan.streamCalonPenerima();
+  late final Stream<HasilPrioritas?> _hasilStream =
+      _layanan.streamHasilTerbaru();
+
+  bool _sedangProses = false;
 
   static const _titles = [
     'Beranda',
@@ -52,82 +72,62 @@ class _AppShellState extends State<AppShell> {
 
   static const _shortLabels = ['Beranda', 'Data Calon', 'Penilaian', 'Hasil'];
 
-  List<Candidate> get _ranked => rankCandidates(_candidates);
-
   @override
   void initState() {
     super.initState();
-    _reload();
-  }
-
-  Future<void> _reload() async {
-    try {
-      final data = await AppBackend.getCandidates();
-      if (!mounted) return;
-      setState(() {
-        _candidates = data;
-        _loading = false;
-        _loadError = null;
-      });
-      _openScreenshotDialogIfNeeded();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _loadError =
-            'Data gagal dimuat. Periksa koneksi internet atau aturan Firestore.';
-      });
+    _siapkanDataAwal();
+    if (widget.openCandidateDialog) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bukaForm());
     }
   }
 
-  Future<void> _retry() async {
-    setState(() {
-      _loading = true;
-      _loadError = null;
-    });
-    await _reload();
+  /// Mengisi lima calon simulasi sekali bila collection masih kosong.
+  ///
+  /// Dibungkus try/catch dengan sengaja: seed hanya kenyamanan demo. Kalau
+  /// jaringan sedang bermasalah, halaman tetap terbuka dan petugas melihat
+  /// pesan yang jelas, bukan layar putih.
+  Future<void> _siapkanDataAwal() async {
+    if (_uid.isEmpty) return;
+    try {
+      await _layanan.isiCalonAwalJikaKosong(_uid);
+    } catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanFirestore(error));
+    }
   }
 
-  Future<void> _saveCandidate(Candidate candidate) async {
-    await AppBackend.saveCandidate(candidate);
-    await _reload();
-  }
-
-  Future<void> _openForm({Candidate? existing, bool validateOnOpen = false}) async {
-    final saved = await showDialog<Candidate>(
+  Future<void> _bukaForm({CalonPenerima? existing}) async {
+    final tersimpan = await showDialog<CalonPenerima>(
       context: context,
-      builder: (_) => CandidateDialog(
+      builder: (_) => DialogCalon(
+        layanan: _layanan,
+        uid: _uid,
         existing: existing,
-        allCandidates: _candidates,
-        onSubmit: _saveCandidate,
-        validateOnOpen: validateOnOpen,
+        validateOnOpen: widget.validateFormOnOpen && existing == null,
       ),
     );
-    if (!mounted || saved == null) return;
-    _message(
+    if (!mounted || tersimpan == null) return;
+    _pesan(
       existing == null
-          ? 'Data ${saved.name} (${saved.simulationCode}) tersimpan.'
-          : 'Data ${saved.name} (${saved.simulationCode}) diperbarui.',
+          ? 'Calon ${tersimpan.namaLabel} (${tersimpan.idSimulasi}) tersimpan.'
+          : 'Calon ${tersimpan.namaLabel} (${tersimpan.idSimulasi}) diperbarui.',
     );
   }
 
-  void _openScreenshotDialogIfNeeded() {
-    if (_screenshotDialogOpened || !widget.openCandidateDialog) return;
-    _screenshotDialogOpened = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _openForm(validateOnOpen: widget.validateFormOnOpen);
-    });
-  }
-
-  Future<void> _confirmDelete(Candidate candidate) async {
-    final confirmed = await showDialog<bool>(
+  /// Hapus selalu lewat dialog konfirmasi.
+  ///
+  /// Nilai kembalian showDialog yang menentukan: true berarti lanjut, false
+  /// atau null berarti tidak ada yang berubah. Snapshot hasil sengaja tidak
+  /// ikut dihapus — hasil adalah bukti proses, bukan turunan tabel calon.
+  Future<void> _hapus(CalonPenerima calon) async {
+    final yakin = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Hapus data calon?'),
         content: Text(
-          'Data ${candidate.name} (${candidate.simulationCode}) akan dihapus '
-          'dari daftar simulasi.',
+          '${calon.namaLabel} (${calon.idSimulasi}) di ${calon.dusun} akan '
+          'dihapus permanen. Hasil prioritas yang sudah tersimpan tidak ikut '
+          'berubah karena sifatnya snapshot.',
         ),
         actions: [
           TextButton(
@@ -135,19 +135,38 @@ class _AppShellState extends State<AppShell> {
             child: const Text('Batal'),
           ),
           FilledButton(
+            key: const Key('confirm-delete'),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Hapus'),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (yakin != true) return;
     try {
-      await AppBackend.deleteCandidate(candidate.id);
-      await _reload();
-      _message('Data ${candidate.name} dihapus.');
-    } catch (_) {
-      _message('Data gagal dihapus. Periksa koneksi atau aturan Firestore.');
+      await _layanan.hapusCalonPenerima(calon.idSimulasi, _uid);
+      if (!mounted) return;
+      _pesan('Calon ${calon.namaLabel} dihapus.');
+    } catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanFirestore(error));
+    }
+  }
+
+  /// Menjalankan SAW lalu menyimpan hasilnya sebagai snapshot baru.
+  Future<void> _prosesPrioritas() async {
+    if (_sedangProses) return;
+    setState(() => _sedangProses = true);
+    try {
+      await _layanan.prosesDanSimpanHasil(_uid);
+      if (!mounted) return;
+      _pesan('Hasil prioritas tersimpan sebagai snapshot baru.');
+      setState(() => _selected = 3);
+    } catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanFirestore(error));
+    } finally {
+      if (mounted) setState(() => _sedangProses = false);
     }
   }
 
@@ -157,10 +176,108 @@ class _AppShellState extends State<AppShell> {
     } catch (_) {
       // Sesi lokal tetap diakhiri walau pemanggilan Firebase gagal.
     }
-    // Halaman berganti otomatis karena mengikuti status login.
+    // Halaman berganti sendiri karena mengikuti status login.
   }
 
-  void _message(String text) {
+  /// Membuka halaman statis "Tentang" dari menu aplikasi.
+  Future<void> _bukaTentang() async {
+    final pesan = await bukaHalamanWeb(HalamanWeb.tentang);
+    if (pesan == null || !mounted) return;
+    _pesan(pesan);
+  }
+
+  /// Menghapus akun pengguna beserta profilnya.
+  ///
+  /// Dua lapis konfirmasi. Lapis pertama menjelaskan akibatnya; lapis kedua
+  /// meminta kata sandi sebagai bukti kepemilikan akun. Firebase memerlukan
+  /// autentikasi ulang sebelum mengizinkan penghapusan akun.
+  Future<void> _hapusAkun() async {
+    if (!AppBackend.firebaseReady) {
+      _pesan(
+        'Mode demo tidak dapat menghapus akun. Akun demo hanya hidup selama '
+        'aplikasi terbuka dan hilang otomatis saat aplikasi dimuat ulang.',
+      );
+      return;
+    }
+
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus akun?'),
+        content: const Text(
+          'Akun masuk dan profil petugas Anda akan dihapus permanen dari '
+          'Firebase. Data simulasi calon dan snapshot hasil prioritas tetap '
+          'tersimpan karena isinya bukan data pribadi akun.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('confirm-delete-account'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Lanjutkan'),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
+
+    final sandi = await _mintaKataSandi();
+    if (sandi == null || !mounted) return;
+
+    try {
+      await AppBackend.hapusAkun(
+        email: AppBackend.email ?? '',
+        password: sandi,
+      );
+      if (!mounted) return;
+      _pesan('Akun Anda sudah dihapus.');
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanAuth(error.code));
+    } catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanFirestore(error));
+    }
+  }
+
+  /// Dialog peminta kata sandi. Mengembalikan null bila dibatalkan.
+  Future<String?> _mintaKataSandi() {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Masukkan kata sandi'),
+        content: TextField(
+          key: const Key('delete-account-password'),
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Kata sandi akun',
+            helperText:
+                'Kata sandi dipakai untuk memastikan Anda pemilik akun ini.',
+          ),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('delete-account-submit'),
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('Hapus akun'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _pesan(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -171,22 +288,26 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final pages = [
       DashboardPage(
-        candidates: _candidates,
-        ranked: _ranked,
+        penggunaStream: _penggunaStream,
+        calonStream: _calonStream,
+        hasilStream: _hasilStream,
         onNavigate: (index) => setState(() => _selected = index),
       ),
       CandidatesPage(
-        candidates: _candidates,
-        onAdd: _openForm,
-        onEdit: (candidate) => _openForm(existing: candidate),
-        onDelete: _confirmDelete,
+        calonStream: _calonStream,
+        onAdd: () => _bukaForm(),
+        onEdit: (calon) => _bukaForm(existing: calon),
+        onDelete: _hapus,
       ),
       AssessmentPage(
-        candidates: _candidates,
-        onEdit: (candidate) => _openForm(existing: candidate),
+        calonStream: _calonStream,
+        sedangProses: _sedangProses,
+        onAdd: () => _bukaForm(),
+        onEdit: (calon) => _bukaForm(existing: calon),
+        onProses: _prosesPrioritas,
         onShowResults: () => setState(() => _selected = 3),
       ),
-      ResultsPage(ranked: _ranked),
+      ResultsPage(hasilStream: _hasilStream),
     ];
 
     return Scaffold(
@@ -199,6 +320,41 @@ class _AppShellState extends State<AppShell> {
         ),
         actions: [
           ModeChip(firebaseReady: AppBackend.firebaseReady),
+          PopupMenuButton<String>(
+            key: const Key('app-menu'),
+            tooltip: 'Menu',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (pilihan) {
+              switch (pilihan) {
+                case 'tentang':
+                  _bukaTentang();
+                case 'hapus-akun':
+                  _hapusAkun();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
+                key: Key('menu-tentang'),
+                value: 'tentang',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.info_outline),
+                  title: Text('Tentang aplikasi'),
+                ),
+              ),
+              PopupMenuItem<String>(
+                key: Key('menu-hapus-akun'),
+                value: 'hapus-akun',
+                child: ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.person_remove_outlined),
+                  title: Text('Hapus akun'),
+                ),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Keluar',
             onPressed: _logout,
@@ -207,77 +363,51 @@ class _AppShellState extends State<AppShell> {
           const SizedBox(width: 4),
         ],
       ),
-      body: _buildBody(pages),
-    );
-  }
-
-  Widget _buildBody(List<Widget> pages) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_loadError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 760;
+          if (wide) {
+            return Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _selected,
+                  onDestinationSelected: (index) =>
+                      setState(() => _selected = index),
+                  labelType: NavigationRailLabelType.all,
+                  backgroundColor: Colors.white,
+                  indicatorColor: const Color(0xFFF6E4E8),
+                  destinations: [
+                    for (var index = 0; index < _titles.length; index++)
+                      NavigationRailDestination(
+                        icon: Icon(_icons[index]),
+                        label: Text(_titles[index]),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1, color: AppColors.border),
+                Expanded(child: IndexedStack(index: _selected, children: pages)),
+              ],
+            );
+          }
+          return Column(
             children: [
-              const Icon(Icons.cloud_off_outlined, size: 42, color: AppColors.warning),
-              const SizedBox(height: 12),
-              Text(_loadError!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _retry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 760;
-        if (wide) {
-          return Row(
-            children: [
-              NavigationRail(
+              Expanded(child: IndexedStack(index: _selected, children: pages)),
+              NavigationBar(
                 selectedIndex: _selected,
-                onDestinationSelected: (index) => setState(() => _selected = index),
-                labelType: NavigationRailLabelType.all,
-                backgroundColor: Colors.white,
-                indicatorColor: const Color(0xFFF6E4E8),
+                onDestinationSelected: (index) =>
+                    setState(() => _selected = index),
                 destinations: [
                   for (var index = 0; index < _titles.length; index++)
-                    NavigationRailDestination(
+                    NavigationDestination(
                       icon: Icon(_icons[index]),
-                      label: Text(_titles[index]),
+                      label: _shortLabels[index],
                     ),
                 ],
               ),
-              const VerticalDivider(width: 1, color: AppColors.border),
-              Expanded(child: IndexedStack(index: _selected, children: pages)),
             ],
           );
-        }
-        return Column(
-          children: [
-            Expanded(child: IndexedStack(index: _selected, children: pages)),
-            NavigationBar(
-              selectedIndex: _selected,
-              onDestinationSelected: (index) => setState(() => _selected = index),
-              destinations: [
-                for (var index = 0; index < _titles.length; index++)
-                  NavigationDestination(
-                    icon: Icon(_icons[index]),
-                    label: _shortLabels[index],
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }

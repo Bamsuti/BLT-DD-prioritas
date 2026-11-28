@@ -3,52 +3,21 @@ import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/services/app_backend.dart';
+import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
+import 'package:blt_dd_prioritas/utils/tautan_web.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
-/// Warna kartu krem khas halaman masuk bergaya WeFight.
+/// Warna kartu krem khas halaman masuk.
 const Color _kartuKrem = Color(0xFFF7ECDD);
-
-/// Pesan kesalahan autentikasi yang mudah dipahami petugas.
-String _pesanAuth(String code) {
-  switch (code) {
-    case 'invalid-credential':
-    case 'wrong-password':
-    case 'user-not-found':
-      return 'Email atau kata sandi tidak sesuai.';
-    case 'invalid-email':
-      return 'Format email tidak valid.';
-    case 'email-already-in-use':
-      return 'Email sudah terdaftar. Silakan masuk.';
-    case 'weak-password':
-      return 'Kata sandi terlalu lemah, minimal 6 karakter.';
-    case 'user-disabled':
-      return 'Akun ini dinonaktifkan. Hubungi admin.';
-    case 'too-many-requests':
-      return 'Terlalu banyak percobaan. Coba lagi nanti.';
-    case 'network-request-failed':
-      return 'Jaringan bermasalah. Periksa koneksi internet.';
-    case 'unauthorized-domain':
-      return 'Domain ini belum diizinkan pada Firebase Authentication.';
-    case 'operation-not-allowed':
-      return 'Metode Email/Password belum diaktifkan di Firebase.';
-    case 'invalid-api-key':
-    case 'api-key-not-valid':
-      return 'Konfigurasi Firebase tidak valid. Periksa API key.';
-    case 'web-storage-unsupported':
-      return 'Browser memblokir penyimpanan sesi. Aktifkan penyimpanan situs.';
-    default:
-      return 'Proses autentikasi gagal. Periksa akun dan konfigurasi Firebase.';
-  }
-}
 
 /// Pesan khusus aliran atur ulang; email belum terdaftar lebih berguna
 /// diberitahukan langsung daripada disembunyikan.
 String _pesanReset(String code) {
   if (code == 'user-not-found') return 'Email ini belum terdaftar.';
-  return _pesanAuth(code);
+  return pesanKesalahanAuth(code);
 }
 
-/// Dekorasi kolom isian putih tanpa garis tepi, mengikuti gaya WeFight.
+/// Dekorasi kolom isian putih tanpa garis tepi.
 InputDecoration _dekorasiLogin(String label) {
   const radius = BorderRadius.all(Radius.circular(14));
   return InputDecoration(
@@ -57,9 +26,13 @@ InputDecoration _dekorasiLogin(String label) {
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
     border: const OutlineInputBorder(
-        borderRadius: radius, borderSide: BorderSide.none),
+      borderRadius: radius,
+      borderSide: BorderSide.none,
+    ),
     enabledBorder: const OutlineInputBorder(
-        borderRadius: radius, borderSide: BorderSide.none),
+      borderRadius: radius,
+      borderSide: BorderSide.none,
+    ),
     focusedBorder: const OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: AppColors.maroon, width: 1.6),
@@ -69,14 +42,13 @@ InputDecoration _dekorasiLogin(String label) {
 
 /// Halaman masuk dan daftar akun petugas.
 ///
-/// Satu halaman melayani dua mode; [_modeDaftar] menentukan judul, kolom
-/// ulangi kata sandi, serta aksi tombol. Memakai Firebase Authentication
-/// bila konfigurasi tersedia; tanpa konfigurasi berjalan mode demo dengan
-/// akun sintetis. Penggantian halaman setelah berhasil masuk ditangani
-/// pemeriksaan status login pada [AppBackend.sessionChanges], bukan Navigator.
+/// Satu halaman melayani dua mode; [_modeDaftar] menentukan judul, kolom nama
+/// lengkap, kolom ulangi kata sandi, serta aksi tombol. Mode Daftar meminta
+/// nama lengkap karena dokumen `users/{uid}` perlu `namaLengkap` untuk sapaan
+/// Beranda (Minggu 10).
 ///
-/// Masuk dengan email yang belum terdaftar langsung membuatkan akun otomatis
-/// oleh [AppBackend.signIn], sehingga tidak ada kotak informasi akun demo.
+/// Penggantian halaman setelah berhasil masuk ditangani pemeriksaan status
+/// login pada [AppBackend.sessionChanges], bukan Navigator.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -86,6 +58,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _form = GlobalKey<FormState>();
+  final _nama = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
@@ -95,6 +68,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _nama.dispose();
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
@@ -106,7 +80,11 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _loading = true);
     try {
       if (_modeDaftar) {
-        await AppBackend.register(_email.text, _password.text);
+        await AppBackend.register(
+          _email.text,
+          _password.text,
+          namaLengkap: _nama.text,
+        );
         _showMessage('Akun berhasil dibuat. Selamat datang di BLT-DD Prioritas.');
       } else {
         final akunBaru = await AppBackend.signIn(_email.text, _password.text);
@@ -119,9 +97,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       // Halaman berganti otomatis mengikuti status login.
     } on FirebaseAuthException catch (error) {
-      _showMessage(_pesanAuth(error.code));
-    } on AuthFailure catch (error) {
-      _showMessage(error.message);
+      _showMessage(pesanKesalahanAuth(error.code));
     } catch (_) {
       _showMessage(
         _modeDaftar
@@ -259,6 +235,27 @@ class _LoginPageState extends State<LoginPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (_modeDaftar) ...[
+                            TextFormField(
+                              key: const Key('login-nama'),
+                              controller: _nama,
+                              textInputAction: TextInputAction.next,
+                              textCapitalization: TextCapitalization.words,
+                              decoration:
+                                  _dekorasiLogin('Nama lengkap petugas'),
+                              validator: (value) {
+                                final nama = (value ?? '').trim();
+                                if (nama.isEmpty) {
+                                  return 'Nama lengkap wajib diisi.';
+                                }
+                                if (nama.length < 3) {
+                                  return 'Nama lengkap minimal 3 karakter.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                           TextFormField(
                             key: const Key('login-email'),
                             controller: _email,
@@ -288,8 +285,8 @@ class _LoginPageState extends State<LoginPage> {
                                 tooltip: _showPassword
                                     ? 'Sembunyikan kata sandi'
                                     : 'Tampilkan kata sandi',
-                                onPressed: () =>
-                                    setState(() => _showPassword = !_showPassword),
+                                onPressed: () => setState(
+                                    () => _showPassword = !_showPassword),
                                 icon: Icon(
                                   _showPassword
                                       ? Icons.visibility_off
@@ -389,6 +386,8 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  _FooterTautanWeb(),
                 ],
               ),
             ),
@@ -396,6 +395,69 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
+  }
+}
+
+/// Baris tautan ke halaman statis yang menyertai aplikasi.
+///
+/// Halaman statis ini ikut ter-build bersama aplikasi, jadi tautannya
+/// selalu tersedia — baik di peramban (tautan relatif) maupun di Android
+/// (alamat situs absolut).
+class _FooterTautanWeb extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 4,
+      runSpacing: 2,
+      children: [
+        TextButton(
+          key: const Key('link-tentang'),
+          onPressed: () => _buka(context, HalamanWeb.tentang),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text('Tentang', style: TextStyle(fontSize: 12.5)),
+        ),
+        TextButton(
+          key: const Key('link-privasi'),
+          onPressed: () => _buka(context, HalamanWeb.privasi),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text(
+            'Kebijakan Privasi',
+            style: TextStyle(fontSize: 12.5),
+          ),
+        ),
+        TextButton(
+          key: const Key('link-hapus-akun'),
+          onPressed: () => _buka(context, HalamanWeb.hapusAkun),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text('Hapus Akun', style: TextStyle(fontSize: 12.5)),
+        ),
+      ],
+    );
+  }
+
+  /// Membuka halaman statis dan menampilkan pesan bila peramban menolak.
+  Future<void> _buka(BuildContext context, String namaBerkas) async {
+    final pesan = await bukaHalamanWeb(namaBerkas);
+    if (pesan == null || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(pesan)));
   }
 }
 

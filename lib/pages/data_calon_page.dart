@@ -1,168 +1,205 @@
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
-import 'package:blt_dd_prioritas/models/candidate_model.dart';
-import 'package:blt_dd_prioritas/services/app_backend.dart';
+import 'package:blt_dd_prioritas/models/calon_penerima.dart';
+import 'package:blt_dd_prioritas/models/kriteria.dart';
+import 'package:blt_dd_prioritas/services/layanan_data.dart';
+import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
+import 'package:blt_dd_prioritas/utils/validasi_calon.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
-/// Halaman pengelolaan data calon penerima (Create, Read, Update, Delete).
+/// Halaman pengelolaan data calon penerima.
+///
+/// Daftar dibaca lewat StreamBuilder dari collection `calon_penerima`, jadi
+/// begitu petugas lain menyimpan data, isi layar ini ikut berubah tanpa perlu
+/// ditekan refresh.
 class CandidatesPage extends StatelessWidget {
   const CandidatesPage({
     super.key,
-    required this.candidates,
+    required this.calonStream,
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
   });
 
-  final List<Candidate> candidates;
+  final Stream<List<CalonPenerima>> calonStream;
   final VoidCallback onAdd;
-  final ValueChanged<Candidate> onEdit;
-  final ValueChanged<Candidate> onDelete;
+  final ValueChanged<CalonPenerima> onEdit;
+  final ValueChanged<CalonPenerima> onDelete;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 16,
-          runSpacing: 12,
+    return StreamBuilder<List<CalonPenerima>>(
+      stream: calonStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return KeadaanKosong(
+            ikon: Icons.cloud_off_outlined,
+            pesan: pesanKesalahanFirestore(snapshot.error!),
+          );
+        }
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const MemuatData();
+        }
+        final daftar = snapshot.data ?? const <CalonPenerima>[];
+        return ListView(
+          padding: const EdgeInsets.all(24),
           children: [
-            const SizedBox(
-              width: 420,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Data calon penerima',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 12,
+              children: [
+                const SizedBox(
+                  width: 420,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Data calon penerima',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Tambah, ubah, atau hapus data simulasi calon penerima '
+                        'beserta nilai tujuh kriteria.',
+                        style: TextStyle(color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  key: const Key('add-candidate'),
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Tambah calon'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            if (daftar.isEmpty)
+              const SectionCard(
+                title: 'Belum ada data',
+                child:
+                    Text('Klik "Tambah calon" untuk memasukkan data pertama.'),
+              )
+            else
+              ...daftar.map(
+                (calon) => Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppColors.maroon.withValues(alpha: .08),
+                      foregroundColor: AppColors.maroon,
+                      child: const Icon(Icons.person_outline),
+                    ),
+                    title: Text(
+                      calon.namaLabel,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${calon.idSimulasi} · ${calon.dusun}'
+                      '${calon.catatan.isEmpty ? '' : ' · ${calon.catatan}'}',
+                    ),
+                    isThreeLine: calon.catatan.isNotEmpty,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          calon.skorOutOf100.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.maroon,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Ubah',
+                          onPressed: () => onEdit(calon),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Hapus',
+                          onPressed: () => onDelete(calon),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 6),
-                  Text(
-                    'Tambah, ubah, atau hapus data simulasi calon penerima beserta nilai tujuh kriteria.',
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                ],
+                ),
               ),
-            ),
-            FilledButton.icon(
-              key: const Key('add-candidate'),
-              onPressed: onAdd,
-              icon: const Icon(Icons.add),
-              label: const Text('Tambah calon'),
+            const SizedBox(height: 10),
+            const InfoBanner(
+              text:
+                  'Nilai C1–C7 disimpan apa adanya ke Firestore. Angka di kanan '
+                  'adalah skor sementara dari nilai yang tersimpan; angka resmi '
+                  'ada di halaman Hasil Prioritas setelah Proses Prioritas '
+                  'dijalankan.',
             ),
           ],
-        ),
-        const SizedBox(height: 20),
-        if (candidates.isEmpty)
-          const SectionCard(
-            title: 'Belum ada data',
-            child: Text('Klik "Tambah calon" untuk memasukkan data pertama.'),
-          )
-        else
-          ...candidates.map(
-            (candidate) => Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.maroon.withValues(alpha: .08),
-                  foregroundColor: AppColors.maroon,
-                  child: const Icon(Icons.person_outline),
-                ),
-                title: Text(
-                  candidate.name,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  '${candidate.simulationCode} · ${candidate.dusun}'
-                  '${candidate.notes.isEmpty ? '' : ' · ${candidate.notes}'}',
-                ),
-                isThreeLine: candidate.notes.isNotEmpty,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      candidate.scoreOutOf100.toStringAsFixed(1),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.maroon,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Ubah',
-                      onPressed: () => onEdit(candidate),
-                      icon: const Icon(Icons.edit_outlined),
-                    ),
-                    IconButton(
-                      tooltip: 'Hapus',
-                      onPressed: () => onDelete(candidate),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 10),
-        const InfoBanner(
-          text:
-              'Mode demo menyimpan perubahan di memori aplikasi saja; data akan kembali ke contoh awal saat aplikasi dimuat ulang. '
-              'Aktifkan Firebase untuk penyimpanan permanen.',
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
-/// Dialog tambah/ubah calon penerima sekaligus formulir penilaian 7 kriteria.
-class CandidateDialog extends StatefulWidget {
-  const CandidateDialog({
+/// Dialog tambah/ubah calon penerima sekaligus formulir tujuh kriteria.
+///
+/// Satu dialog dipakai dua mode. Saat [existing] kosong dialog bekerja sebagai
+/// mode tambah dan ID simulasi boleh diisi. Saat [existing] diisi, ID dikunci:
+/// Document ID Firestore tidak boleh berubah — mengubahnya berarti membuat
+/// dokumen baru, bukan memperbaiki yang lama.
+class DialogCalon extends StatefulWidget {
+  const DialogCalon({
     super.key,
+    required this.layanan,
+    required this.uid,
     this.existing,
-    required this.allCandidates,
-    required this.onSubmit,
     this.validateOnOpen = false,
   });
 
-  final Candidate? existing;
-  final List<Candidate> allCandidates;
-  final Future<void> Function(Candidate candidate) onSubmit;
+  final LayananData layanan;
+  final String uid;
+  final CalonPenerima? existing;
 
   /// Dipakai mode dokumentasi untuk memicu validasi saat dialog dibuka.
   final bool validateOnOpen;
 
   @override
-  State<CandidateDialog> createState() => _CandidateDialogState();
+  State<DialogCalon> createState() => _DialogCalonState();
 }
 
-class _CandidateDialogState extends State<CandidateDialog> {
+class _DialogCalonState extends State<DialogCalon> {
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _code;
-  late final TextEditingController _name;
+  late final TextEditingController _id;
+  late final TextEditingController _nama;
   late final TextEditingController _dusun;
-  late final TextEditingController _notes;
-  late final Map<String, int> _scores;
+  late final TextEditingController _catatan;
+  late final TextEditingController _tanggungan;
+  late final Map<String, int> _nilai;
   bool _saving = false;
+
+  bool get _modeUbah => widget.existing != null;
 
   @override
   void initState() {
     super.initState();
-    final existing = widget.existing;
-    _code = TextEditingController(text: existing?.simulationCode ?? '');
-    _name = TextEditingController(text: existing?.name ?? '');
-    _dusun = TextEditingController(text: existing?.dusun ?? '');
-    _notes = TextEditingController(text: existing?.notes ?? '');
-    _scores = {
-      for (final criterion in criteria)
-        criterion.code: existing?.scores[criterion.code] ?? 3,
+    final awal = widget.existing;
+    _id = TextEditingController(text: awal?.idSimulasi ?? '');
+    _nama = TextEditingController(text: awal?.namaLabel ?? '');
+    _dusun = TextEditingController(text: awal?.dusun ?? '');
+    _catatan = TextEditingController(text: awal?.catatan ?? '');
+    _nilai = {
+      for (var i = 0; i < criteria.length; i++)
+        criteria[i].code:
+            (awal != null && i < awal.nilai.length ? awal.nilai[i] : null) ?? 3,
     };
+    _tanggungan = TextEditingController(text: '${_nilai['C2'] ?? 3}');
     if (widget.validateOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _form.currentState?.validate();
@@ -172,49 +209,52 @@ class _CandidateDialogState extends State<CandidateDialog> {
 
   @override
   void dispose() {
-    _code.dispose();
-    _name.dispose();
+    _id.dispose();
+    _nama.dispose();
     _dusun.dispose();
-    _notes.dispose();
+    _catatan.dispose();
+    _tanggungan.dispose();
     super.dispose();
   }
 
-  String? _validateCode(String? value) {
-    final code = (value ?? '').trim();
-    if (code.isEmpty) return 'ID simulasi wajib diisi.';
-    final duplicate = widget.allCandidates.any(
-      (item) =>
-          item.id != widget.existing?.id &&
-          item.simulationCode.toLowerCase() == code.toLowerCase(),
+  /// Menyusun objek model dari isian form.
+  CalonPenerima _bacaForm() {
+    final nilai = [
+      for (final k in criteria)
+        k.code == 'C2'
+            ? int.tryParse(_tanggungan.text.trim()) ?? 0
+            : _nilai[k.code] ?? 0,
+    ];
+    return CalonPenerima(
+      idSimulasi: _id.text.trim().toUpperCase(),
+      namaLabel: _nama.text.trim(),
+      dusun: _dusun.text.trim(),
+      catatan: _catatan.text.trim(),
+      nilai: nilai,
+      dibuatOleh: widget.existing?.dibuatOleh ?? '',
+      createdAt: widget.existing?.createdAt,
     );
-    if (duplicate) return 'ID simulasi sudah digunakan.';
-    return null;
   }
 
-  Future<void> _save() async {
+  Future<void> _simpan() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _saving = true);
-    final candidate = Candidate(
-      id: widget.existing?.id ?? '',
-      simulationCode: _code.text.trim(),
-      name: _name.text.trim(),
-      dusun: _dusun.text.trim(),
-      notes: _notes.text.trim(),
-      scores: _scores,
-    );
+    final calon = _bacaForm();
     try {
-      await widget.onSubmit(candidate);
-      if (mounted) Navigator.of(context).pop(candidate);
-    } on BackendFailure catch (error) {
-      _showError(error.message);
-    } catch (_) {
-      _showError('Penyimpanan gagal. Periksa koneksi atau aturan Firestore.');
+      if (_modeUbah) {
+        await widget.layanan.ubahCalonPenerima(calon, widget.uid);
+      } else {
+        await widget.layanan.tambahCalonPenerima(calon, widget.uid);
+      }
+      if (mounted) Navigator.of(context).pop(calon);
+    } catch (error) {
+      _pesan(pesanKesalahanFirestore(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  void _showError(String message) {
+  void _pesan(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -224,9 +264,7 @@ class _CandidateDialogState extends State<CandidateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(
-        widget.existing == null ? 'Tambah calon penerima' : 'Ubah calon penerima',
-      ),
+      title: Text(_modeUbah ? 'Ubah calon penerima' : 'Tambah calon penerima'),
       content: SizedBox(
         width: 560,
         child: Form(
@@ -237,45 +275,48 @@ class _CandidateDialogState extends State<CandidateDialog> {
               children: [
                 TextFormField(
                   key: const Key('candidate-code'),
-                  controller: _code,
-                  decoration: const InputDecoration(
+                  controller: _id,
+                  readOnly: _modeUbah,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(
                     labelText: 'ID simulasi *',
-                    helperText: 'Contoh: SIM-006. Bukan NIK atau identitas warga.',
+                    helperText: _modeUbah
+                        ? 'ID dikunci karena menjadi kunci dokumen di Firestore.'
+                        : 'Contoh: SIM-006. Bukan NIK atau identitas warga.',
                   ),
-                  validator: _validateCode,
+                  validator: validasiIdSimulasi,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('candidate-name'),
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: 'Nama/label calon *'),
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? 'Nama calon wajib diisi.'
-                      : null,
+                  controller: _nama,
+                  decoration:
+                      const InputDecoration(labelText: 'Nama/label calon *'),
+                  validator: validasiNamaLabel,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('candidate-dusun'),
                   controller: _dusun,
-                  decoration:
-                      const InputDecoration(labelText: 'Dusun/kelompok simulasi *'),
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? 'Dusun/kelompok wajib diisi.'
-                      : null,
+                  decoration: const InputDecoration(
+                      labelText: 'Dusun/kelompok simulasi *'),
+                  validator: validasiDusun,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('candidate-notes'),
-                  controller: _notes,
+                  controller: _catatan,
                   maxLength: 200,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Catatan (opsional)'),
+                  validator: validasiCatatan,
                 ),
                 const SizedBox(height: 8),
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Penilaian 7 kriteria (skala 1–5)',
+                    'Penilaian 7 kriteria',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -283,40 +324,13 @@ class _CandidateDialogState extends State<CandidateDialog> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Nilai 5 berarti kondisi lebih rentan. Nilai awal 3, ubah bila perlu.',
+                    'Nilai 5 berarti kondisi lebih rentan. Jumlah tanggungan '
+                    'diisi angka 1–15, kriteria lain dipilih 1–5.',
                     style: TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
                 ),
                 const SizedBox(height: 10),
-                ...criteria.map(
-                  (criterion) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: DropdownButtonFormField<int>(
-                      key: Key('candidate-score-${criterion.code}'),
-                      initialValue: _scores[criterion.code],
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: criterion.name,
-                        helperText: criterion.description,
-                        helperMaxLines: 2,
-                      ),
-                      items: [
-                        for (var value = 1; value <= maxCriterionScore; value++)
-                          DropdownMenuItem(
-                            value: value,
-                            child: Text('$value – ${_ratingLabel(value)}'),
-                          ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _scores[criterion.code] = value);
-                        }
-                      },
-                      validator: (value) =>
-                          value == null ? 'Pilih nilai untuk ${criterion.name}.' : null,
-                    ),
-                  ),
-                ),
+                ...criteria.map(_kolomKriteria),
               ],
             ),
           ),
@@ -330,25 +344,60 @@ class _CandidateDialogState extends State<CandidateDialog> {
         ),
         FilledButton(
           key: const Key('candidate-save'),
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+          onPressed: _saving ? null : _simpan,
+          child: Text(
+            _saving
+                ? 'Menyimpan...'
+                : (_modeUbah ? 'Simpan perubahan' : 'Simpan'),
+          ),
         ),
       ],
     );
   }
 
-  String _ratingLabel(int value) {
-    switch (value) {
-      case 1:
-        return 'Sangat rendah';
-      case 2:
-        return 'Rendah';
-      case 3:
-        return 'Sedang';
-      case 4:
-        return 'Tinggi';
-      default:
-        return 'Sangat tinggi';
+  /// C2 diisi angka karena berupa jumlah orang; sisanya dropdown 1–5.
+  Widget _kolomKriteria(Criterion kriteria) {
+    if (!kriteria.pakaiDropdown) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: TextFormField(
+          key: const Key('candidate-tanggungan'),
+          controller: _tanggungan,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: '${kriteria.code} ${kriteria.name}',
+            helperText: kriteria.description,
+            helperMaxLines: 2,
+          ),
+          validator: validasiTanggungan,
+        ),
+      );
     }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DropdownButtonFormField<int>(
+        key: Key('candidate-score-${kriteria.code}'),
+        initialValue: _nilai[kriteria.code],
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: '${kriteria.code} ${kriteria.name}',
+          helperText: kriteria.description,
+          helperMaxLines: 2,
+        ),
+        items: [
+          for (var value = 1; value <= kriteria.nilaiMaks; value++)
+            DropdownMenuItem(
+              value: value,
+              child: Text('$value – ${labelTingkat(value)}'),
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) {
+            setState(() => _nilai[kriteria.code] = value);
+          }
+        },
+        validator: (value) => validasiNilaiPilihan(kriteria.code, value),
+      ),
+    );
   }
 }
