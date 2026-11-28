@@ -53,6 +53,9 @@ Ruang lingkup dibatasi pada:
 | Navigasi responsif | `NavigationBar` (< 760 px) dan `NavigationRail` (≥ 760 px) | Berfungsi, diuji otomatis |
 | Firestore (minggu 10) | Tiga koleksi `users`, `calon_penerima`, `hasil_prioritas`; nilai ditulis sebagai field datar `c1`–`c7`; snapshot disimpan per proses | Berfungsi dan diuji langsung pada project nyata |
 | Ubah vs timpa (minggu 11) | `update()` hanya menyentuh field yang berubah sehingga `createdAt`/`dibuatOleh` tetap utuh; ubah dan hapus dibatasi pembuat atau admin, di kode maupun di rules | Berfungsi, diuji otomatis dan diuji langsung ke Firestore |
+| Aplikasi + website terpadu | Satu basis kode Flutter untuk Android dan Web, ditambah tiga halaman statis di `web/` (tentang, kebijakan privasi, hapus akun) yang saling tertaut dengan aplikasi | Berfungsi, diuji otomatis (6 test tautan) |
+| Hapus akun | Menu aplikasi: konfirmasi dua lapis, autentikasi ulang dengan kata sandi, hapus profil `users/{uid}` lalu akun Authentication; mode demo menjelaskan bahwa akun demo tidak dapat dihapus | Berfungsi, diuji otomatis |
+| Android siap build | Nama paket `io.github.bamsuti.bltddprioritas`, `compileSdk`/`targetSdk` 36, `minSdk` 24, penopisikan dari `android/key.properties` | Berfungsi, APK debug berhasil dibangun |
 
 ## Tujuh kriteria dan bobot demo
 
@@ -337,6 +340,8 @@ Satu temuan yang perlu dicatat: pada percobaan pertama, menekan F5 melempar peng
 - Menambah calon wajib menyertakan `dibuatOleh` sama dengan UID yang sedang login; mengubah dan menghapus hanya boleh oleh pembuatnya atau admin. Ini yang mencegah satu petugas membatalkan pekerjaan petugas lain.
 - `hasil_prioritas` boleh ditambah tetapi tidak boleh diubah atau dihapus siapa pun. Snapshot yang bisa diedit tidak lagi bisa dipakai sebagai bukti peringkat suatu periode.
 - Role tidak bisa dinaikkan sendiri dari aplikasi; `users` hanya boleh diubah pemiliknya dan nilai `role` harus tetap sama.
+- `users/{uid}` boleh dihapus oleh pemiliknya sendiri. Inilah yang dipakai tombol **Hapus akun**, dan karena itu penghapusan akun wajib melewati autentikasi ulang memakai kata sandi.
+- Halaman `web/kebijakan-privasi.html` dan `web/hapus-akun.html` memuat placeholder `[ISI: ...]` yang harus diganti alamat Gmail dan tanggal sebelum rilis.
 - Rules sudah disesuaikan dengan kode, tetapi **belum diuji di Emulator Suite** dan wajib diuji di lingkungan non-produksi sebelum dipakai sungguhan.
 
 ## Pengujian

@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat pengujian yang **benar-benar dijalankan** dan yang belum. Status "Lulus" hanya diberikan bila perintah/perilaku sudah dieksekusi dan hasilnya teramati.
 
-Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test otomatis di mesin lokal, screenshot melalui Chrome headless, dan build APK melalui GitHub Actions. Tidak ada skenario yang menunggu pengujian atau persetujuan petugas desa. Validasi lapangan persona dan bobot berada di luar lingkup pengujian UTS dan tidak dihitung sebagai skenario yang tertunda.
+Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test otomatis di mesin lokal, screenshot melalui Chrome headless, build APK lokal dengan JDK 17, dan build APK di GitHub Actions. Tidak ada skenario yang menunggu pengujian atau persetujuan petugas desa. Validasi lapangan persona dan bobot berada di luar lingkup pengujian UTS dan tidak dihitung sebagai skenario yang tertunda.
 
 ## Lingkungan pengujian
 
@@ -13,7 +13,9 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 | Dart | 3.13.5 |
 | Perangkat uji Web | Chrome headless (puppeteer-core 25), viewport 1280×800 dan 390×844, DPR 2 |
 | Uji live Pages | Chrome headless 1280×800 terhadap <https://bamsuti.github.io/BLT-DD-prioritas/>, 1 November 2026 |
-| Android SDK | Tidak tersedia lokal; build APK dijalankan di GitHub Actions (ubuntu-latest) |
+| Android SDK | **Tersedia lokal** — platform 34 dan 36, build-tools 36 (dipasang 28 November 2026) |
+| Java | **Tersedia lokal** — Microsoft OpenJDK 17.0.13+11 di `C:\Users\ADVAN\.workbuddy-ai\jdk\jdk-17.0.13+11` (gratis, lisensi Microsoft) |
+| Perangkat Android | **Tidak ada** — `adb devices` kosong, tidak ada emulator/AVD terpasang |
 | Project Firebase | `bltdd-prioritas-6f007` (paket Spark gratis, Authentication Email/Password aktif); konfigurasi disuntikkan saat build via `--dart-define` dan tidak disimpan di repo |
 | Pelaksana uji | Pembuat proyek (mandiri), tanpa penguji eksternal atau petugas desa |
 
@@ -21,25 +23,28 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
-| Analisis statis | `flutter analyze` | `No issues found!` |
-| Test otomatis | `flutter test` | `00:15 +49: All tests passed!` |
-| Build Web | `flutter build web --dart-define=SCREENSHOT_MODE=true` | `√ Built build\web` |
-| Screenshot runtime | `tools/capture_screenshots.js` + tangkapan live Pages | 39 PNG (7 halaman × desktop/mobile + SnackBar, hasil enam calon, 13 bukti mode demo, 1 Console, dan 9 bukti Firebase) |
+| Analisis statis | `flutter analyze` | `No issues found!` (28 November 2026) |
+| Test otomatis | `flutter test` | `00:11 +60: All tests passed!` (28 November 2026) |
+| Build Web release | `flutter build web --release` | `√ Built build\web` |
+| Build Web mode dokumentasi | `flutter build web --release --dart-define=SCREENSHOT_MODE=true` | `√ Built build\web` (42,9 s) |
+| Screenshot runtime | `tools/capture_screenshots.js` + tangkapan live Pages + tangkapan website | 51 PNG (7 halaman aplikasi × desktop/mobile, 3 halaman website × desktop/mobile, 1 menu aplikasi, SnackBar, hasil enam calon, 13 bukti mode demo, 1 Console, dan 9 bukti Firebase) |
 | Uji masuk/daftar (minggu 9) | Chrome headless mengisi form login/daftar pada build Web biasa | 14/14 kasus sesuai harapan (tabel A1) |
 | Uji mode Firebase nyata (minggu 9) | Chrome headless terhadap build Web dengan `--dart-define` Firebase | 9/9 kasus sesuai harapan (tabel A2); akun terdaftar diverifikasi di Console |
-| Build Android | `flutter build apk --debug` di GitHub Actions | Berhasil (run #7); belum dijalankan di perangkat |
+| Build Android | `flutter build apk --debug` (lokal, JDK 17) | Berhasil — `build\app\outputs\flutter-apk\app-debug.apk` (158 MB), 28 November 2026; belum dijalankan di perangkat |
+| Build Android di CI | `flutter build apk --debug` di GitHub Actions | Berhasil (run #7) |
 | CI | GitHub Actions run #7 | Semua langkah berhasil |
 | Uji live Pages | Chrome headless ke demo publik | Form kosong ditolak per kolom; SnackBar "Data Calon Simulasi Enam (SIM-006) tersimpan." dan baris baru tampil; SIM-006 masuk peringkat hasil |
 | Firebase Auth | `createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `authStateChanges()` | Diuji nyata terhadap project `bltdd-prioritas-6f007` (tabel A2) |
-| Firebase Firestore | Layanan memori (`LayananMemori`) dan widget test | Kode selesai dan diuji (23 test aturan bisnis); belum dijalankan pada project Firebase nyata |
+| Firebase Firestore | Layanan memori (`LayananMemori`) dan widget test | Kode selesai dan diuji (28 test aturan bisnis); 12 kasus penolakan Rules diuji langsung ke project nyata (tabel F) |
+| Halaman website statis | Chrome headless ke `tentang.html`, `kebijakan-privasi.html`, `hapus-akun.html` | Ketiganya termuat 200 dan merender benar; tidak ada placeholder tersisa (tabel G) |
 
 Contoh keluaran terminal yang tercatat:
 
-```
-Analyzing _final_repo...
-No issues found! (ran in 12.7s)
+```text
+Analyzing blt_dd_prioritas...
+No issues found! (ran in 36.5s)
 
-00:15 +49: All tests passed!
+00:11 +60: All tests passed!
 ```
 
 ## Matriks skenario
@@ -160,7 +165,7 @@ Catatan: F-1, F-2, F-3, F-4, F-5, F-6, F-7 dijalankan melalui test otomatis; F-1
 | T-32 | Rules menolak user tanpa role | Permission denied | **Belum diuji** | Butuh Emulator Suite |
 | T-33 | Rules menolak tulis `users` dari client | Permission denied | **Belum diuji** | Butuh Emulator Suite |
 | T-34 | Firebase Hosting | URL publik dapat diakses | **Belum di-deploy** | Belum ada URL |
-| T-35 | Build Android debug | APK terbentuk dan berjalan | **Lulus (build)** | APK debug berhasil dibangun di CI; belum diinstal/dijalankan di perangkat |
+| T-35 | Build Android debug | APK terbentuk dan berjalan | **Lulus (build)** | APK debug berhasil dibangun **lokal** pada 28 November 2026 (158 MB) dan di GitHub Actions (run #7); belum diinstal/dijalankan di perangkat |
 | T-36 | GitHub Actions | Analyze, test, build Web/APK hijau | **Lulus** | [Run #7](https://github.com/Bamsuti/BLT-DD-prioritas/actions/runs/40902045482) selesai dengan status success |
 
 ### F. Cloud Firestore dan CRUD (minggu 10–11, diuji langsung)
@@ -184,19 +189,41 @@ Diuji pada 24 November 2026 terhadap project `bltdd-prioritas-6f007` setelah dat
 
 Ringkasan: 12 dari 12 kasus sesuai harapan.
 
-## Cakupan test otomatis (52 test)
+### G. Penyatuan aplikasi dan website (minggu 11, 28 November 2026)
 
-- `test/layanan_memori_test.dart` — 26 test: tujuh kriteria dan total bobot, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor, skor SIM-001 = 77,0, C2 = 15 menghasilkan tepat 100, isi `toMap` versus `toMapPerubahan`, bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong atau belum lengkap, urutan dan penambahan snapshot, `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, penolakan ubah/hapus data milik petugas lain, data contoh tanpa pemilik tetap bisa dirapikan, profil hanya dibuat sekali, dan format periode.
+Diuji terhadap build Web lokal yang disajikan lewat server HTTP `127.0.0.1:8080`.
+
+| ID | Kasus | Cara uji | Hasil yang diharapkan | Status | Bukti |
+|---|---|---|---|---|---|
+| G-01 | Halaman statis terbaca server | GET `tentang.html`, `kebijakan-privasi.html`, `hapus-akun.html` | HTTP 200 | **Lulus** | Ketiganya 200; `index.html` dan `main.dart.js` juga 200 |
+| G-02 | Halaman statis ikut ter-build | `flutter build web --release` | Ketiganya ada di `build/web` | **Lulus** | Daftar keluaran build: `hapus-akun.html index.html kebijakan-privasi.html tentang.html` |
+| G-03 | Tautan di halaman masuk | Buka halaman login | Tiga tautan tampil di kaki layar | **Lulus** | `01-login-desktop.png` — Tentang · Kebijakan Privasi · Hapus Akun |
+| G-04 | Menu aplikasi | Klik tombol tiga titik | Menu "Tentang aplikasi" dan "Hapus akun" | **Lulus** | `09-aplikasi-menu.png` |
+| G-05 | Alamat tautan web | Baca `lib/utils/tautan_web.dart` | Di web memakai `Uri.base.resolve` (sub-path GitHub Pages); di Android memakai URL absolut | **Lulus** | 3 test pada `test/tautan_web_test.dart` |
+| G-06 | Placeholder terisi | Grep `[ISI:` pada folder `web/` | Tidak ada sisa | **Lulus** | Tidak ada hasil; alamat `mubaroknabhan@gmail.com` tampil di `08-website-hapus-akun-desktop.png` |
+| G-07 | Hapus akun dari aplikasi | Menu → Hapus akun pada mode demo | Dialog menjelaskan mode demo, tidak menghapus data | **Lulus** | `test/tautan_web_test.dart` — "hapus akun pada mode demo dijelaskan, bukan dijalankan" |
+| G-08 | Profil pengguna terhapus | `hapusProfilPengguna()` pada layanan memori dan Firestore | Profil hilang, data calon tidak ikut terhapus | **Lulus** | 2 test pada `test/layanan_memori_test.dart` |
+| G-09 | Layout responsif | Tangkapan 1280×800 dan 390×844 | Rail di desktop, NavigationBar di mobile | **Lulus** | `02-beranda-desktop.png` dan `02-beranda-mobile.png` |
+
+Ringkasan: 9 dari 9 kasus sesuai harapan.
+
+## Cakupan test otomatis (60 test)
+
+- `test/layanan_memori_test.dart` — 28 test: tujuh kriteria dan total bobot, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor, skor SIM-001 = 77,0, C2 = 15 menghasilkan tepat 100, isi `toMap` versus `toMapPerubahan`, bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong atau belum lengkap, urutan dan penambahan snapshot, `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, penolakan ubah/hapus data milik petugas lain, data contoh tanpa pemilik tetap bisa dirapikan, profil hanya dibuat sekali, penghapusan profil pengguna, dan format periode.
 - `test/widget_test.dart` — 26 test: validasi login, kredensial demo, pendaftaran akun, akun otomatis saat masuk, lupa kata sandi, logout, sapaan memakai nama profil, navigasi lebar/sempit, form kosong ditolak per kolom, format ID salah, ID ganda ditolak, tambah dan ubah calon, ID terkunci saat mengubah, batal dan lanjut pada dialog hapus, perubahan nilai mengubah skor, Proses Prioritas menyimpan snapshot, keadaan kosong halaman hasil, dan mode dokumentasi.
+- `test/tautan_web_test.dart` — 6 test: nama berkas halaman selalu muncul di alamat, nama berkas harus sama dengan berkas di folder `web/`, alamat situs memakai sub-path repository GitHub Pages, halaman login memuat tautan Tentang/Kebijakan Privasi/Hapus Akun, menu aplikasi menyediakan "Tentang aplikasi" dan "Hapus akun", dan hapus akun pada mode demo dijelaskan, bukan dijalankan.
+
+Total: 28 + 26 + 6 = **60 test**, semuanya lulus pada 28 November 2026.
 
 ## Keterbatasan pengujian
 
 - Widget test berjalan pada mesin uji Flutter, bukan perangkat fisik; gesture, keyboard, dan performa nyata belum diukur.
 - Screenshot runtime berasal dari Chrome headless, bukan emulator Android.
-- APK debug dibangun di CI, tetapi belum diinstal atau dijalankan pada perangkat/emulator.
+- APK debug sudah berhasil dibangun **lokal** dengan JDK 17, tetapi **belum diinstal atau dijalankan pada perangkat** karena `adb devices` tidak menemukan perangkat Android dan tidak ada emulator/AVD terpasang pada mesin ini.
 - Tidak ada pengujian aksesibilitas (screen reader), pengujian beban, atau pengujian keamanan dinamis.
 - Pendaftaran akun pada mode demo tersimpan di memori dan hilang saat halaman dimuat ulang; padanannya pada Firebase nyata sudah diuji (A2). Reset kata sandi sudah berfungsi dan diuji pada mode Firebase (FB-9), sedangkan verifikasi email belum diterapkan.
 - Firestore sudah aktif dan diuji langsung, tetapi aturan belum dijalankan di Emulator Suite sehingga kasus penolakan masih diuji manual lewat API. Hosting belum di-deploy.
+- Halaman website statis diuji pada server HTTP lokal; penempatan final di GitHub Pages dan domain kustom belum diuji karena deploy masih menunggu push branch.
 - Pengujian bersifat verifikasi fungsional mandiri, bukan validasi lapangan; tidak ada pengujian oleh petugas desa dan hasilnya tidak menunggu pengujian tersebut.
 
 ## Cara mengulang pengujian
@@ -207,9 +234,13 @@ flutter analyze
 flutter test
 
 # Screenshot runtime
-flutter build web --dart-define=SCREENSHOT_MODE=true
+flutter build web --release --dart-define=SCREENSHOT_MODE=true
 npx http-server build/web -p 8080
 npm i puppeteer-core
 CHROME_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe" \
   node tools/capture_screenshots.js http://127.0.0.1:8080
+
+# Build Android lokal (perlu JAVA_HOME menunjuk JDK 17)
+export JAVA_HOME="/c/Users/ADVAN/.workbuddy-ai/jdk/jdk-17.0.13+11"
+flutter build apk --debug
 ```
