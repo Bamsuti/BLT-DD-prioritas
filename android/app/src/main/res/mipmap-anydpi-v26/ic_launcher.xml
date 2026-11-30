@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon untuk Android 8.0 ke atas.
+
+  Latar belakang memakai warna marun tema aplikasi, lapisan depan memakai
+  logo BLT-DD Prioritas. Android memotong ikon adaptif menjadi berbagai
+  bentuk (lingkaran, persegi membulat, pill), jadi logo harus berada di
+  tengah dengan ruang aman yang cukup.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>

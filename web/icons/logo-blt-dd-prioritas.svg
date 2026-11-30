@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logo BLT-DD Prioritas - berkas master (vector).
+
+  Dipakai sebagai sumber tunggal untuk:
+    - web/favicon.png                 (favicon browser)
+    - web/icons/Icon-192.png          (PWA)
+    - web/icons/Icon-512.png
+    - web/icons/Icon-maskable-*.png   (PWA maskable / Android adaptive)
+    - android/app/src/main/res/mipmap-*/ic_launcher.png
+
+  Warna mengikuti tema aplikasi (lib/core/theme.dart):
+    marun      #7A1C2E
+    marun tua  #5E1522
+    krem       #F6E7D2
+    emas       #E0A458
+
+  Cara membuat PNG dari berkas ini (butuh Inkscape atau ImageMagick):
+    magick -background none -density 512 logo-blt-dd-prioritas.svg -resize 512x512 Icon-512.png
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Logo BLT-DD Prioritas">
+  <defs>
+    <linearGradient id="latar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8E2237"/>
+      <stop offset="100%" stop-color="#5E1522"/>
+    </linearGradient>
+    <linearGradient id="emas" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F0BC78"/>
+      <stop offset="100%" stop-color="#D2913F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Latar: kotak bersudut membulat -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#latar)"/>
+
+  <!-- Lingkaran tipis sebagai bingkai -->
+  <circle cx="256" cy="256" r="186" fill="none" stroke="#F6E7D2" stroke-opacity="0.16" stroke-width="10"/>
+
+  <!-- Tangan terbuka menerima bantuan -->
+  <g fill="#F6E7D2">
+    <!-- jari telunjuk -->
+    <rect x="162" y="238" width="23" height="72" rx="11.5" ry="11.5"/>
+    <!-- jari tengah -->
+    <rect x="192" y="222" width="24" height="88" rx="12" ry="12"/>
+    <!-- jari manjuk -->
+    <rect x="223" y="228" width="24" height="82" rx="12" ry="12"/>
+    <!-- jari kelingking -->
+    <rect x="254" y="246" width="22" height="64" rx="11" ry="11"/>
+    <!-- telapak tangan -->
+    <path d="M150 292
+             C150 284 157 278 165 278
+             L271 278
+             C279 278 286 284 286 292
+             L286 306
+             C286 342 258 366 218 366
+             C178 366 150 342 150 306 Z"/>
+  </g>
+
+  <!-- Kepala penerima bantuan -->
+  <circle cx="219" cy="166" r="40" fill="#F6E7D2"/>
+
+  <!-- Peringkat: tiga bar naik -->
+  <rect x="318" y="336" width="34" height="52" rx="12" ry="12" fill="#F6E7D2" fill-opacity="0.55"/>
+  <rect x="366" y="300" width="34" height="88" rx="12" ry="12" fill="#F6E7D2" fill-opacity="0.8"/>
+  <rect x="414" y="256" width="34" height="132" rx="12" ry="12" fill="url(#emas)"/>
+
+  <!-- Bintang di puncak peringkat -->
+  <path d="M431 232
+           L439 252 L460 254 L444 269 L448 290 L431 279 L414 290 L418 269 L402 254 L423 252 Z"
+        fill="#F0BC78" stroke="#5E1522" stroke-width="6" stroke-linejoin="round"/>
+</svg>
