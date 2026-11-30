@@ -3,13 +3,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:blt_dd_prioritas/data/data_simulasi.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
+import 'package:blt_dd_prioritas/models/katalog_publik.dart';
 import 'package:blt_dd_prioritas/models/pengguna.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
 import 'package:blt_dd_prioritas/services/pengecualian.dart';
 
 /// Implementasi [LayananData] di atas Cloud Firestore.
 ///
-/// Tiga collection dipakai: `users`, `calon_penerima`, dan `hasil_prioritas`.
+/// Empat collection dipakai: `users`, `calon_penerima`, `hasil_prioritas`, dan
+/// `katalog_publik`. Dua yang pertama hanya untuk petugas, `hasil_prioritas`
+/// adalah bukti internal, sedangkan `katalog_publik` boleh dibaca siapa saja
+/// karena isinya memang dirancang untuk دبيarkan.
+///
 /// Semua query sengaja memakai paling banyak satu `orderBy` tanpa `where`
 /// agar tidak menuntut composite index; pengurutan sisanya dilakukan di Dart.
 class LayananFirestore implements LayananData {
@@ -24,6 +29,8 @@ class LayananFirestore implements LayananData {
       _db.collection('calon_penerima');
   CollectionReference<Map<String, dynamic>> get _hasil =>
       _db.collection('hasil_prioritas');
+  CollectionReference<Map<String, dynamic>> get _katalog =>
+      _db.collection('katalog_publik');
 
   // ---------------------------------------------------------------- users
   @override
@@ -188,6 +195,11 @@ class LayananFirestore implements LayananData {
     // Satu proses = satu dokumen = satu penulisan, sehingga peringkat tidak
     // pernah tersimpan setengah.
     await ref.set(hasil.toMap());
+
+    // Katalog publik diterbitkan setelah snapshot selesai, supaya etalase
+    // publik tidak pernah menampilkan hasil yang belum utuh. Satu periode
+    // hanya punya satu katalog, jadi proses berikutnya memperbarui isinya.
+    await _katalog.doc(hasil.periode).set(KatalogPublik.dariHasil(hasil).toMap());
   }
 
   @override
@@ -199,6 +211,17 @@ class LayananFirestore implements LayananData {
         .map((snap) => snap.docs.isEmpty
             ? null
             : HasilPrioritas.fromMap(snap.docs.first.id, snap.docs.first.data()));
+  }
+
+  @override
+  Stream<KatalogPublik?> streamKatalogTerbaru() {
+    return _katalog
+        .orderBy('diperbaruiPada', descending: true)
+        .limit(1)
+        .snapshots()
+        .map((snap) => snap.docs.isEmpty
+            ? null
+            : KatalogPublik.fromMap(snap.docs.first.data()));
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
@@ -152,8 +153,21 @@ class ModeChip extends StatelessWidget {
 
   final bool firebaseReady;
 
+  /// Penanda mode hanya ditampilkan pada build pengembangan.
+  ///
+  /// Build rilis (web di Firebase Hosting dan Android untuk Play Store)
+  /// menyembunyikannya supaya tampilan aplikasi bersih dan layak dipublikasikan.
+  /// Dokumentasi dan tangkapan layar tetap bisa memunculkannya lewat
+  /// `--dart-define=TAMPILKAN_PENANDA_MODE=true`.
+  static bool get tampilkan =>
+      kDebugMode ||
+      const bool.fromEnvironment('TAMPILKAN_PENANDA_MODE') ||
+      const bool.fromEnvironment('SCREENSHOT_MODE');
+
   @override
   Widget build(BuildContext context) {
+    if (!tampilkan) return const SizedBox.shrink();
+
     return Tooltip(
       message: firebaseReady
           ? 'Aplikasi terhubung ke Firebase Authentication dan Cloud Firestore'

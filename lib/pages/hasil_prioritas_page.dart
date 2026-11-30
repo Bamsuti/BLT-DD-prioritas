@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
 import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
+import 'package:blt_dd_prioritas/utils/tautan_web.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
 /// Halaman hasil prioritas.
@@ -70,6 +71,35 @@ class ResultsPage extends StatelessWidget {
                       dusun: item.dusun,
                       skor: item.skorAkhir,
                     ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: 'Katalog publik',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Hasil periode ini ikut diterbitkan ke katalog publik, '
+                    'yaitu halaman yang bisa dibuka siapa saja tanpa masuk. '
+                    'Data kerja petugas tetap privat.',
+                    style: TextStyle(color: AppColors.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const Key('buka-katalog-publik'),
+                    onPressed: () async {
+                      final pesan = await bukaHalamanWeb(HalamanWeb.katalog);
+                      if (pesan != null && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(pesan)),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.public_outlined),
+                    label: const Text('Lihat katalog publik'),
+                  ),
                 ],
               ),
             ),

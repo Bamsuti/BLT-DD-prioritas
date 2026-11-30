@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Aturan Cloud Storage untuk BLT-DD Prioritas.
+//
+// Berkas diletakkan pada jalur:
+//
+//   calon_penerima/{idSimulasi}/{namaBerkas}
+//
+// Aturan ini mengikuti aturan Firestore: hanya petugas yang sudah masuk yang
+// boleh mengunduh lampiran, dan hanya petugas yang mengunggah lampiran milik
+// sendiri (kecuali admin) boleh menghapus.
+//
+// Bedfordir 'ownerUid' pada metadata berkas menyimpan UID petugas yang
+// mengunggahnya. Kalau metadata itu kosong, berkas dianggap milik bersama
+// dan hanya admin yang boleh menghapusnya.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function masuk() {
+      return request.auth != null;
+    }
+
+    function admin() {
+      return masuk()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Metadata berkas yang sedang ditulis.
+    function pemilikBaru() {
+      return request.resource != null
+        && request.resource.metadata != null
+        && request.resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    // Metadata berkas yang sudah tersimpan.
+    function pemilikLama() {
+      return resource != null
+        && resource.metadata != null
+        && resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    // Ukuran berkas maksimal 10 MB. Cukup untuk foto dan scan berkas.
+    function ukuranWajar() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024;
+    }
+
+    match /calon_penerima/{idSimulasi}/{namaBerkas} {
+      allow read: if masuk();
+      allow create, update: if masuk() && pemilikBaru() && ukuranWajar();
+      allow delete: if masuk() && (pemilikLama() || admin());
+    }
+
+    // Selain lampiran calon penerima tidak ada yang boleh diakses.
+    match /{semua=**} {
+      allow read, write: if false;
+    }
+  }
+}

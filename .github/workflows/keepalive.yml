@@ -1,0 +1,63 @@
+name: Jaga Keaktifan Server
+
+# Pemeriksaan berkala terhadap server BLT-DD Prioritas.
+#
+# Gunanya dua:
+#   1. memastikan situs dan basis data masih hidup berbulan-bulan;
+#   2. memastikan project Firebase tidak dianggap "tidak aktif" oleh Google.
+#
+# Pemeriksaan ini sengaja memakai endpoint publik (tanpa masuk), jadi kalau
+# katalog publik atau halaman web mati, workflow ini langsung merah.
+on:
+  schedule:
+    # Tanggal 5 setiap bulan, pagi buta.
+    - cron: "23 6 5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Periksa situs aplikasi
+        run: |
+          set -e
+          for hal in "/" "/tentang.html" "/kebijakan-privasi.html" "/hapus-akun.html" "/katalog.html"; do
+            kode=$(curl -s -o /dev/null -w "%{http_code}" "https://bltdd-prioritas-6f007.web.app$hal")
+            echo "Situs $hal -> HTTP $kode"
+            [ "$kode" = "200" ] || { echo "GAGAL: $hal tidak dapat diakses"; exit 1; }
+          done
+
+      - name: Periksa katalog publik di Firestore
+        run: |
+          set -e
+          kode=$(curl -s -o katalog.json -w "%{http_code}" \
+            "https://firestore.googleapis.com/v1/projects/bltdd-prioritas-6f007/databases/(default)/documents/katalog_publik?key=${{ secrets.FIREBASE_API_KEY }}")
+          echo "Katalog publik -> HTTP $kode"
+          [ "$kode" = "200" ] || { echo "GAGAL: katalog publik tidak dapat dibaca"; exit 1; }
+          jumlah=$(grep -o '"name"' katalog.json | wc -l)
+          echo "Dokumen katalog yang terbaca: $jumlah"
+          [ "$jumlah" -ge 1 ] || { echo "GAGAL: katalog kosong"; exit 1; }
+
+      - name: Periksa data kerja tetap tertutup
+        run: |
+          set -e
+          for coll in calon_penerima hasil_prioritas users; do
+            kode=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://firestore.googleapis.com/v1/projects/bltdd-prioritas-6f007/databases/(default)/documents/$coll?key=${{ secrets.FIREBASE_API_KEY }}")
+            echo "Koleksi privat $coll -> HTTP $kode"
+            [ "$kode" = "403" ] || { echo "GAGAL: $coll seharusnya tertutup (403)"; exit 1; }
+          done
+
+      - name: Laporkan
+        run: |
+          {
+            echo "## Server BLT-DD Prioritas sehat"
+            echo ""
+            echo "- Situs: https://bltdd-prioritas-6f007.web.app"
+            echo "- Katalog publik: https://bltdd-prioritas-6f007.web.app/katalog.html"
+            echo "- Project Firebase: bltdd-prioritas-6f007 (paket Spark, gratis)"
+            echo "- Waktu pemeriksaan: $(date -u +'%Y-%m-%d %H:%M UTC')"
+          } >> "$GITHUB_STEP_SUMMARY"

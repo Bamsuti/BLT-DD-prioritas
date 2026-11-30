@@ -10,7 +10,7 @@ Dokumen ini memetakan setiap butir ketentuan UTS ke bukti yang benar-benar ada d
 | Proposal PDF | [`docs/proposal/PROPOSAL_UTS.pdf`](proposal/PROPOSAL_UTS.pdf) — 11 halaman; berkas unggahan bernama formal `BLT-DD Prioritas 2026-Nabhan Miqdad Mubarok-23.01.55.0017-A1.pdf` (beserta `.docx`) berisi sama dan tersimpan di folder yang sama | Selesai |
 | Repository GitHub | <https://github.com/Bamsuti/BLT-DD-prioritas> — README, kode, test, dokumen, riwayat commit bertahap | Selesai |
 
-Video tersedia di YouTube (<https://youtu.be/HNK0bMPqo08>) dan dapat diunduh langsung dari repository (raw GitHub). Versi terbaru berdurasi 6:15 (rekaman form valid + SnackBar). Tautan YouTube lama (youtu.be/AnvDqdBBxeM) tidak lagi dapat dibuka; tautan pengganti diperiksa 2 November 2026. Tautan demo web: <https://bamsuti.github.io/BLT-DD-prioritas/>.
+Video tersedia di YouTube (<https://youtu.be/HNK0bMPqo08>) dan dapat diunduh langsung dari repository (raw GitHub). Versi terbaru berdurasi 6:15 (rekaman form valid + SnackBar). Tautan YouTube lama (youtu.be/AnvDqdBBxeM) tidak lagi dapat dibuka; tautan pengganti diperiksa 2 November 2026. Tautan demo web: <https://bltdd-prioritas-6f007.web.app/>.
 
 ### 1.1 Isi README repository
 
@@ -56,7 +56,7 @@ Durasi total 6 menit 15 detik (375,4 detik) — di bawah batas 10 menit. Narasi 
 | 04:00–05:10 | Rencana teknis & data | Flutter → model SAW → backend → Firebase Spark; skema `calon_penerima` dan `users`; Hosting direncanakan; rencana Pertemuan 9–15 |
 | 05:10–06:15 | Empat jawaban & penutup | Ringkasan empat pertanyaan, kendala dan pelajaran, disclaimer simulasi, tautan repositori |
 
-Demonstrasi memakai rekaman aplikasi yang benar-benar dijalankan di GitHub Pages (`video/public/demo/desktop.mp4` 52,7 detik dan `mobile.mp4` 14,4 detik), bukan mockup.
+Demonstrasi memakai rekaman aplikasi yang benar-benar dijalankan di hosting publik (`video/public/demo/desktop.mp4` 52,7 detik dan `mobile.mp4` 14,4 detik), bukan mockup.
 
 ## 4. Empat pertanyaan wajib
 
@@ -94,7 +94,7 @@ Pengujian UTS dilakukan mandiri oleh pembuat dan tidak menunggu pengujian oleh p
 | Butir | Alasan |
 |---|---|
 | Firebase Auth + Firestore diuji dengan project nyata | Belum ada project Firebase dan akun uji; tidak boleh diklaim sebelum dijalankan |
-| Firebase Hosting | Belum di-deploy; web berjalan di GitHub Pages |
+| Firebase Hosting | **Sudah di-deploy** di https://bltdd-prioritas-6f007.web.app |
 | APK dijalankan di perangkat/emulator | APK debug hanya dibangun di CI, belum diinstal |
 | Validasi lapangan persona dengan petugas desa | Di luar lingkup pengujian mandiri; persona masih asumsi akademik |
 | Validasi bobot dan formula dengan dosen/pihak desa | Di luar pengujian fungsional mandiri; bobot masih simulasi |
@@ -117,7 +117,7 @@ Video hasil render ada di `docs/video/blt-dd-prioritas-promo.mp4`; proposal di `
 |---|---|---|---|
 | A — Masalah, pengguna, persona | 20 | Masalah jelas, pengguna/persona, minimal 5 user story, kebutuhan konsisten | Proposal bagian 1–3 (persona + US-01…US-09); video 00:27–01:02 dan 01:02–02:06; README "Masalah dan tujuan" |
 | B — Desain solusi | 20 | User flow, sitemap, wireframe/Figma, konsistensi rancangan dan aplikasi | Proposal bagian 5–7; `docs/rancangan/USER_FLOW.md`, `SITEMAP.md`; Figma; video 02:06–02:52 |
-| C — Implementasi aplikasi | 35 | Aplikasi berjalan, minimal 3 halaman Must terhubung, formulir ≥3 kolom/2 jenis input, validasi jelas, pesan status, data tampil di daftar, data simulasi dan empty state | Demo web GitHub Pages; 5 halaman terhubung; 4 kolom teks + 7 dropdown; validasi per kolom; SnackBar "tersimpan"; baris baru tampil; `Belum ada data` diuji; video 02:52–03:47 |
+| C — Implementasi aplikasi | 35 | Aplikasi berjalan, minimal 3 halaman Must terhubung, formulir ≥3 kolom/2 jenis input, validasi jelas, pesan status, data tampil di daftar, data simulasi dan empty state | Demo web Firebase Hosting; 5 halaman terhubung; 4 kolom teks + 7 dropdown; validasi per kolom; SnackBar "tersimpan"; baris baru tampil; `Belum ada data` diuji; video 02:52–03:47 |
 | D — Teknologi dan rancangan data | 10 | Flutter/Dart, Firebase Spark, Auth, Firestore, Hosting, rancangan koleksi/field | Flutter 3.47.7/Dart 3.13.5; Firebase Spark direncanakan; Auth + Firestore bersyarat di kode; Hosting direncanakan; skema `calon_penerima` + `users`; **integrasi nyata belum diuji** |
 | E — Presentasi video | 15 | ≤10 menit, empat pertanyaan, keputusan rancangan/prioritas dijelaskan, kendala dan pelajaran jujur | Video 6:15; empat pertanyaan di 00:27–01:02 dan 05:10–06:15; user story dan prioritas Must/Should di 01:02–02:06; kendala dan pelajaran di penutup; rencana Pertemuan 9–15 di 04:00–05:10 |
 
@@ -130,7 +130,7 @@ Tautan diperiksa tanpa sesi login (curl tanpa kredensial, 2 November 2026):
 | Tautan | Hasil |
 |---|---|
 | <https://github.com/Bamsuti/BLT-DD-prioritas> | HTTP 200 |
-| <https://bamsuti.github.io/BLT-DD-prioritas/> | HTTP 200 |
+| <https://bltdd-prioritas-6f007.web.app/> | HTTP 200 |
 | <https://github.com/Bamsuti/BLT-DD-prioritas/blob/main/docs/video/blt-dd-prioritas-promo.mp4> | HTTP 200 (video 6:15 dapat diputar/diunduh) |
 | <https://youtu.be/HNK0bMPqo08> | HTTP 200 (oEmbed dan thumbnail tersedia, 2 November 2026) |
 | <https://www.figma.com/make/xnbomh0HD3xaMEtZ0ehUwh/BLT-DD-Prioritas-Wireframe?t=xP6ZZ7tKgaItZh19-1> | HTTP 200 |

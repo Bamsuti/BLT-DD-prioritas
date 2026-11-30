@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Katalog publik hasil prioritas calon penerima Bantuan Langsung Tunai Desa (BLT-DD) — prototipe akademik Flutter + Firebase.">
+<meta name="theme-color" content="#7A1C2E">
+<title>Katalog Publik — BLT-DD Prioritas</title>
+<style>
+  :root { --teks:#302A2C; --latar:#FFFFFF; --primer:#7A1C2E; --primerGelap:#43131B; --garis:#E5D9DB; --kartu:#FBF6F7; --muted:#6B6063; --sukses:#15803D; --emas:#B7791F; }
+  @media (prefers-color-scheme: dark) { :root { --teks:#EDE7E8; --latar:#1A1416; --primer:#E8A3B0; --primerGelap:#2A1B1E; --garis:#3A2E31; --kartu:#241B1E; --muted:#B5A8AB; --sukses:#5DD38C; --emas:#E9C46A; } }
+  html { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: inherit; }
+  body { margin:0; background:var(--latar); color:var(--teks); font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .kop { background:linear-gradient(160deg, var(--primerGelap), var(--primer)); color:#fff; padding:28px 18px 34px; }
+  .kop .bungkus { max-width:900px; margin:0 auto; }
+  .kop h1 { margin:0 0 6px; font-size:1.6rem; line-height:1.25; }
+  .kop p { margin:0; opacity:.9; }
+  main { max-width:900px; margin: 0 auto; padding: 24px 18px 56px; }
+  h2 { color:var(--primer); font-size:1.2rem; margin:1.6em 0 .4em; }
+  .info { background:var(--kartu); border:1px solid var(--garis); border-left:4px solid var(--primer); padding:12px 16px; border-radius:8px; margin:16px 0; }
+  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:12px; padding:16px 18px; margin:12px 0; }
+  .kartu h3 { margin:.1em 0 .4em; color:var(--primer); font-size:1.02rem; }
+  .kartu p { margin:.3em 0; }
+  .tombol { display:inline-block; background:var(--primer); color:#fff; text-decoration:none; padding:12px 20px; border-radius:10px; font-weight:700; margin:6px 8px 6px 0; }
+  .tombol.secondary { background:transparent; color:var(--primer); border:1.5px solid var(--primer); }
+  nav.atas { display:flex; flex-wrap:wrap; gap:6px; padding:12px 18px; background:var(--kartu); border-bottom:1px solid var(--garis); }
+  nav.atas a { color:var(--primer); text-decoration:none; font-weight:600; font-size:.94rem; padding:4px 8px; }
+  nav.atas a:hover { text-decoration:underline; }
+  nav.atas a.aktif { background:var(--primer); color:#fff; border-radius:8px; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; }
+  .bungkusTabel { overflow-x:auto; }
+  th, td { border:1px solid var(--garis); padding:9px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--kartu); color:var(--primer); }
+  .peringkat { width:44px; text-align:center; font-weight:800; color:var(--primer); }
+  .medali { display:inline-flex; width:30px; height:30px; border-radius:50%; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:.86rem; }
+  .medali.s1 { background:#B7791F; } .medali.s2 { background:#718096; } .medali.s3 { background:#9C6644; }
+  .skor { font-weight:800; color:var(--primer); white-space:nowrap; }
+  .baris { height:6px; border-radius:4px; background:var(--garis); overflow:hidden; margin-top:6px; }
+  .baris > span { display:block; height:100%; background:var(--primer); }
+  .podium { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:16px 0 8px; }
+  .podium .kartu { margin:0; }
+  .podium .urutan { font-size:.82rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .podium .nama { font-size:1.05rem; font-weight:800; margin:2px 0; }
+  .podium .skorBesar { font-size:1.7rem; font-weight:800; color:var(--primer); }
+  .pill { display:inline-block; background:var(--kartu); border:1px solid var(--garis); border-radius:999px; padding:3px 12px; font-size:.84rem; font-weight:600; }
+  select { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--garis); background:var(--latar); color:var(--teks); }
+  .status { padding:14px 16px; border-radius:10px; border:1px solid var(--garis); background:var(--kartu); color:var(--muted); }
+  footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.88rem; background:var(--kartu); border:1px solid var(--garis); border-radius:6px; padding:1px 5px; }
+</style>
+</head>
+<body>
+<nav class="atas">
+  <a href="katalog.html" class="aktif">Katalog Publik</a>
+  <a href="tentang.html">Tentang</a>
+  <a href="kebijakan-privasi.html">Kebijakan Privasi</a>
+  <a href="hapus-akun.html">Hapus Akun</a>
+  <a href="./">Buka Aplikasi</a>
+</nav>
+
+<header class="kop">
+  <div class="bungkus">
+    <h1>Katalog Publik Penerima BLT-DD</h1>
+    <p>Daftar peringkat calon penerima bantuan desa yang sudah diproses memakai metode SAW.</p>
+  </div>
+</header>
+
+<main>
+  <div class="info">
+    <strong>Penting.</strong> Katalog ini adalah <strong>prototipe akademik</strong> untuk mata kuliah Mobile and Web Application Development, UNISBANK. Seluruh nama dan data di bawah adalah <strong>data simulasi</strong>, bukan data penerima bantuan yang sebenarnya, dan <strong>bukan keputusan resmi</strong> pemerintah desa.
+  </div>
+
+  <h2>Pilih periode</h2>
+  <p id="pilihPeriode" hidden>
+    <label for="periode" class="pill">Periode bantuan</label>
+    <select id="periode"></select>
+  </p>
+
+  <div id="isiKatalog">
+    <p class="status">Memuat katalog dari server…</p>
+  </div>
+
+  <h2>Cara katalog ini dibuat</h2>
+  <div class="kartu">
+    <p>
+      Petugas desa masuk ke aplikasi, mengisi data calon penerima beserta tujuh
+      kriteria penilaian, lalu menekan <strong>Proses Prioritas</strong>. Aplikasi
+      menghitung <strong>SAW (Simple Additive Weighting)</strong> dengan total bobot
+      100%, menyimpan hasilnya sebagai snapshot di <code>hasil_prioritas</code>,
+      lalu menerbitkan <strong>katalog publik</strong> di <code>katalog_publik</code>.
+    </p>
+    <p>
+      Katalog dibaca langsung dari Cloud Firestore milik sekolah, jadi bisa dibuka
+      siapa saja tanpa masuk — seperti halaman daftar barang pada marketplace.
+      Data kerja petugas tetap privat dan hanya bisa dibuka lewat aplikasi.
+    </p>
+    <p>
+      <a class="tombol" href="./">Buka Aplikasi BLT-DD Prioritas</a>
+      <a class="tombol secondary" href="tentang.html">Tentang Aplikasi</a>
+    </p>
+  </div>
+
+  <footer>
+    <p>
+      BLT-DD Prioritas &middot; UNISBANK &middot; Mobile and Web Application Development &middot;
+      Data simulasi untuk keperluan akademik.
+    </p>
+    <p>
+      <a href="katalog.html">Katalog Publik</a> &middot;
+      <a href="tentang.html">Tentang</a> &middot;
+      <a href="kebijakan-privasi.html">Kebijakan Privasi</a> &middot;
+      <a href="hapus-akun.html">Hapus Akun</a>
+    </p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // API key Firebase bersifat publik (dipakai juga di dalam aplikasi).
+  // Yang melindungi data adalah Security Rules, bukan menyembunyikan key.
+  var PROJECT = 'bltdd-prioritas-6f007';
+  var API_KEY = 'AIzaSyDAafdU3LyfoIKalz1T65_3F6cydnWVzV0';
+  var ENDPOINT = 'https://firestore.googleapis.com/v1/projects/' + PROJECT +
+    '/databases/(default)/documents/katalog_publik?key=' + API_KEY + '&pageSize=100';
+
+  var wadah = document.getElementById('isiKatalog');
+  var blokPeriode = document.getElementById('pilihPeriode');
+  var pilihanPeriode = document.getElementById('periode');
+  var semuaKatalog = [];
+
+  function teks(nilai) {
+    if (nilai === null || nilai === undefined) return '';
+    if (typeof nilai === 'string') return nilai;
+    if (typeof nilai === 'number') return String(nilai);
+    if (nilai.stringValue !== undefined) return nilai.stringValue;
+    if (nilai.integerValue !== undefined) return parseInt(nilai.integerValue, 10);
+    if (nilai.doubleValue !== undefined) return parseFloat(nilai.doubleValue);
+    if (nilai.booleanValue !== undefined) return nilai.booleanValue;
+    if (nilai.timestampValue !== undefined) return nilai.timestampValue;
+    return '';
+  }
+
+  function fieldsKePeta(fields) {
+    var peta = {};
+    if (!fields) return peta;
+    Object.keys(fields).forEach(function (kunci) {
+      peta[kunci] = fields[kunci];
+    });
+    return peta;
+  }
+
+  function bacaKatalog(documen) {
+    var f = fieldsKePeta(documen.fields);
+    var baris = (f.peringkat && f.peringkat.arrayValue && f.peringkat.arrayValue.values) || [];
+    return {
+      periode: teks(f.periode) || (documen.name || '').split('/').pop(),
+      metode: teks(f.metode) || 'SAW',
+      jumlahCalon: teks(f.jumlahCalon) || 0,
+      diperbaruiPada: teks(f.diperbaruiPada),
+      peringkat: baris.map(function (b) {
+        var m = fieldsKePeta(b.mapValue && b.mapValue.fields);
+        return {
+          peringkat: teks(m.peringkat) || 0,
+          idSimulasi: teks(m.idSimulasi) || '',
+          namaLabel: teks(m.namaLabel) || '',
+          dusun: teks(m.dusun) || '',
+          skorAkhir: parseFloat(teks(m.skorAkhir)) || 0
+        };
+      })
+    };
+  }
+
+  function medal(i) {
+    if (i === 1) return '<span class="medali s1">1</span>';
+    if (i === 2) return '<span class="medali s2">2</span>';
+    if (i === 3) return '<span class="medali s3">3</span>';
+    return '<span class="medali" style="background:var(--muted)">' + i + '</span>';
+  }
+
+  function gambarKatalog(k) {
+    if (!k) return '<p class="status">Belum ada katalog yang terbit.</p>';
+    var daftar = k.peringkat || [];
+    if (!daftar.length) {
+      return '<p class="status">Katalog periode ' + k.periode + ' belum berisi peringkat.</p>';
+    }
+    var terbaik = Math.max.apply(null, daftar.map(function (b) { return b.skorAkhir; })) || 1;
+
+    var html = '';
+    html += '<p><span class="pill">Periode ' + k.periode + '</span> ';
+    html += '<span class="pill">Metode ' + k.metode + '</span> ';
+    html += '<span class="pill">' + k.jumlahCalon + ' calon dinilai</span></p>';
+
+    var podium = daftar.slice(0, 3);
+    if (podium.length) {
+      html += '<div class="podium">';
+      podium.forEach(function (b) {
+        html += '<div class="kartu">';
+        html += '<div class="urutan">Peringkat ' + b.peringkat + '</div>';
+        html += '<div class="nama">' + b.namaLabel + '</div>';
+        html += '<div class="pill">' + b.idSimulasi + ' &middot; ' + b.dusun + '</div>';
+        html += '<div class="skorBesar">' + b.skorAkhir.toFixed(1) + '</div>';
+        html += '<div class="baris"><span style="width:' + (b.skorAkhir / terbaik * 100).toFixed(1) + '%"></span></div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="bungkusTabel"><table>';
+    html += '<thead><tr><th class="peringkat">#</th><th>ID Simulasi</th><th>Nama</th><th>Dusun</th><th>Skor Akhir</th></tr></thead><tbody>';
+    daftar.forEach(function (b) {
+      html += '<tr>';
+      html += '<td class="peringkat">' + medal(b.peringkat) + '</td>';
+      html += '<td><code>' + b.idSimulasi + '</code></td>';
+      html += '<td>' + b.namaLabel + '</td>';
+      html += '<td>' + b.dusun + '</td>';
+      html += '<td class="skor">' + b.skorAkhir.toFixed(1) + '</td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function tampilkan() {
+    var terpilih = semuaKatalog.find(function (k) {
+      return k.periode === pilihanPeriode.value;
+    }) || semuaKatalog[0];
+    wadah.innerHTML = gambarKatalog(terpilih);
+  }
+
+  function isiDaftarPeriode() {
+    if (!semuaKatalog.length) {
+      blokPeriode.hidden = true;
+      return;
+    }
+    pilihanPeriode.innerHTML = '';
+    semuaKatalog.forEach(function (k) {
+      var o = document.createElement('option');
+      o.value = k.periode;
+      o.textContent = k.periode;
+      pilihanPeriode.appendChild(o);
+    });
+    blokPeriode.hidden = false;
+  }
+
+  pilihanPeriode.addEventListener('change', tampilkan);
+
+  fetch(ENDPOINT)
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      semuaKatalog = (data.documents || []).map(bacaKatalog);
+      semuaKatalog.sort(function (a, b) { return b.periode.localeCompare(a.periode); });
+      isiDaftarPeriode();
+      tampilkan();
+    })
+    .catch(function (err) {
+      wadah.innerHTML = '<p class="status">Katalog belum dapat dimuat (' + err.message +
+        '). Silakan buka <a href="tentang.html">halaman tentang</a> atau coba lagi nanti.</p>';
+    });
+})();
+</script>
+</body>
+</html>

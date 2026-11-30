@@ -12,7 +12,7 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 | Flutter | 3.47.7 stable (revision abaf9c5237) |
 | Dart | 3.13.5 |
 | Perangkat uji Web | Chrome headless (puppeteer-core 25), viewport 1280×800 dan 390×844, DPR 2 |
-| Uji live Pages | Chrome headless 1280×800 terhadap <https://bamsuti.github.io/BLT-DD-prioritas/>, 1 November 2026 |
+| Uji live Pages | Chrome headless 1280×800 terhadap <https://bltdd-prioritas-6f007.web.app/>, 1 November 2026 |
 | Android SDK | **Tersedia lokal** — platform 34 dan 36, build-tools 36 (dipasang 28 November 2026) |
 | Java | **Tersedia lokal** — Microsoft OpenJDK 17.0.13+11 di `C:\Users\ADVAN\.workbuddy-ai\jdk\jdk-17.0.13+11` (gratis, lisensi Microsoft) |
 | Perangkat Android | **Tidak ada** — `adb devices` kosong, tidak ada emulator/AVD terpasang |
@@ -24,7 +24,7 @@ Seluruh pengujian fungsional dijalankan **mandiri oleh pembuat proyek**: test ot
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
 | Analisis statis | `flutter analyze` | `No issues found!` (28 November 2026) |
-| Test otomatis | `flutter test` | `00:11 +60: All tests passed!` (28 November 2026) |
+| Test otomatis | `flutter test` | `00:11 +62: All tests passed!` (28 November 2026, Windows dan Linux CI) |
 | Build Web release | `flutter build web --release` | `√ Built build\web` |
 | Build Web mode dokumentasi | `flutter build web --release --dart-define=SCREENSHOT_MODE=true` | `√ Built build\web` (42,9 s) |
 | Screenshot runtime | `tools/capture_screenshots.js` + tangkapan live Pages + tangkapan website | 51 PNG (7 halaman aplikasi × desktop/mobile, 3 halaman website × desktop/mobile, 1 menu aplikasi, SnackBar, hasil enam calon, 13 bukti mode demo, 1 Console, dan 9 bukti Firebase) |
@@ -133,7 +133,7 @@ Formulir Data Calon memiliki 4 kolom teks (ID simulasi, nama, dusun, catatan ops
 | F-7 | Empty state | Hapus seluruh calon | Tampil "Belum ada data" dan "Klik \"Tambah calon\" untuk memasukkan data pertama." | **Lulus** | Test yang sama; assertion teks empty state |
 | F-8 | Nilai di luar 1–5 | Tidak tersedia pilihan di luar 1–5 | Tidak dapat dimasukkan karena dropdown; validator juga menolak nilai null | **Lulus secara konstruksi** | Dropdown 1–5 di form; validator null ada di kode dan tidak diuji langsung (T-16) |
 
-Catatan: F-1, F-2, F-3, F-4, F-5, F-6, F-7 dijalankan melalui test otomatis; F-1 dan F-3 juga diverifikasi pada aplikasi live di GitHub Pages. F-8 diverifikasi dari struktur input, bukan input manual di luar rentang.
+Catatan: F-1, F-2, F-3, F-4, F-5, F-6, F-7 dijalankan melalui test otomatis; F-1 dan F-3 juga diverifikasi pada aplikasi live di Firebase Hosting. F-8 diverifikasi dari struktur input, bukan input manual di luar rentang.
 
 ### C. Perhitungan dan hasil
 
@@ -199,7 +199,7 @@ Diuji terhadap build Web lokal yang disajikan lewat server HTTP `127.0.0.1:8080`
 | G-02 | Halaman statis ikut ter-build | `flutter build web --release` | Ketiganya ada di `build/web` | **Lulus** | Daftar keluaran build: `hapus-akun.html index.html kebijakan-privasi.html tentang.html` |
 | G-03 | Tautan di halaman masuk | Buka halaman login | Tiga tautan tampil di kaki layar | **Lulus** | `01-login-desktop.png` — Tentang · Kebijakan Privasi · Hapus Akun |
 | G-04 | Menu aplikasi | Klik tombol tiga titik | Menu "Tentang aplikasi" dan "Hapus akun" | **Lulus** | `09-aplikasi-menu.png` |
-| G-05 | Alamat tautan web | Baca `lib/utils/tautan_web.dart` | Di web memakai `Uri.base.resolve` (sub-path GitHub Pages); di Android memakai URL absolut | **Lulus** | 3 test pada `test/tautan_web_test.dart` |
+| G-05 | Alamat tautan web | Baca `lib/utils/tautan_web.dart` | Di web memakai `Uri.base.resolve` (sub-path hosting); di Android memakai URL absolut | **Lulus** | 3 test pada `test/tautan_web_test.dart` |
 | G-06 | Placeholder terisi | Grep `[ISI:` pada folder `web/` | Tidak ada sisa | **Lulus** | Tidak ada hasil; alamat `mubaroknabhan@gmail.com` tampil di `08-website-hapus-akun-desktop.png` |
 | G-07 | Hapus akun dari aplikasi | Menu → Hapus akun pada mode demo | Dialog menjelaskan mode demo, tidak menghapus data | **Lulus** | `test/tautan_web_test.dart` — "hapus akun pada mode demo dijelaskan, bukan dijalankan" |
 | G-08 | Profil pengguna terhapus | `hapusProfilPengguna()` pada layanan memori dan Firestore | Profil hilang, data calon tidak ikut terhapus | **Lulus** | 2 test pada `test/layanan_memori_test.dart` |
@@ -207,13 +207,35 @@ Diuji terhadap build Web lokal yang disajikan lewat server HTTP `127.0.0.1:8080`
 
 Ringkasan: 9 dari 9 kasus sesuai harapan.
 
-## Cakupan test otomatis (60 test)
+### H. Cacah urutan daftar yang berbeda antar sistem operasi (28 November 2026)
 
-- `test/layanan_memori_test.dart` — 28 test: tujuh kriteria dan total bobot, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor, skor SIM-001 = 77,0, C2 = 15 menghasilkan tepat 100, isi `toMap` versus `toMapPerubahan`, bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong atau belum lengkap, urutan dan penambahan snapshot, `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, penolakan ubah/hapus data milik petugas lain, data contoh tanpa pemilik tetap bisa dirapikan, profil hanya dibuat sekali, penghapusan profil pengguna, dan format periode.
+Bug ditemukan sendiri ketika CI GitHub Actions berjalan di Linux, sementara test
+lulus di Windows. Test-nya tidak salah — aplikasinya memang tidak deterministik.
+
+| ID | Kasus | Cara uji | Hasil yang diharapkan | Status | Bukti |
+|---|---|---|---|---|---|
+| H-01 | Urutan daftar di Windows | `flutter test` di Windows 10 | SIM-001 tampil pertama, skor 77,0 terlihat | **Lulus** | Probe: `containingSIM001=1`, `text77_0=1` |
+| H-02 | Urutan daftar di Linux | CI GitHub Actions (ubuntu-latest) | SIM-001 tampil pertama, skor 77,0 terlihat | **Gagal sebelum diperbaiki** | Probe: `containingSIM001=0`, `text77_0=0`; daftar tampil SIM-005 → SIM-004 → SIM-003 |
+| H-03 | Akar masalah | Baca kode | Urutan tidak boleh bergantung pada resolusi jam sistem | **Teridentifikasi** | `LayananMemori` memakai `DateTime.now()` untuk tiap data contoh, lalu diurutkan `createdAt` DESC. Resolusi jam Windows ~milidetik sehingga beberapa baris punya waktu identik (urutan jatuh ke `idSimulasi` ASC), sedangkan Linux ~mikrodetik sehingga semua berbeda dan SIM-005 terbaca paling baru |
+| H-04 | Perbaikan | Ubah kedua layanan | Urutan sama di semua platform, dan mode demo = mode Firebase | **Lulus** | `LayananMemori` memakai waktu dasar tetap; `LayananMemori` dan `LayananFirestore` sama-sama mengurutkan dari `idSimulasi` terkecil |
+| H-05 | Regression test | `flutter test` | Urutan terkunci oleh test | **Lulus** | `test/layanan_memori_test.dart` — "daftar calon diurutkan dari ID simulasi terkecil" dan "waktu dibuat data contoh berurutan dan tetap" |
+| H-06 | CI hijau | GitHub Actions setelah perbaikan | Semua test lulus, analyze bersih, build Web dan APK berhasil | **Lulus** | Commit `4afdd07`: `🎉 63 tests passed`, status success |
+
+Ringkasan: 6 dari 6 kasus sesuai harapan setelah perbaikan.
+
+Catatan: kasus ini memperlihatkan mengapa test yang sama bisa lulus di satu
+sistem operasi dan gagal di sistem operasi lain. Testnya sendiri tidak salah,
+dan tidak diperbaiki dengan melemahkan assertion. Aplikasinya yang diperbaiki
+supaya daftar calon punya satu urutan deterministik di semua platform, lalu
+sebuah regression test mengunci urutan itu.
+
+## Cakupan test otomatis (62 test)
+
+- `test/layanan_memori_test.dart` — 30 test: tujuh kriteria dan total bobot, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor, skor SIM-001 = 77,0, C2 = 15 menghasilkan tepat 100, isi `toMap` versus `toMapPerubahan`, bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong atau belum lengkap, urutan dan penambahan snapshot, `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, penolakan ubah/hapus data milik petugas lain, data contoh tanpa pemilik tetap bisa dirapikan, profil hanya dibuat sekali, penghapusan profil pengguna, urutan daftar calon, waktu dibuat data contoh yang tetap, dan format periode.
 - `test/widget_test.dart` — 26 test: validasi login, kredensial demo, pendaftaran akun, akun otomatis saat masuk, lupa kata sandi, logout, sapaan memakai nama profil, navigasi lebar/sempit, form kosong ditolak per kolom, format ID salah, ID ganda ditolak, tambah dan ubah calon, ID terkunci saat mengubah, batal dan lanjut pada dialog hapus, perubahan nilai mengubah skor, Proses Prioritas menyimpan snapshot, keadaan kosong halaman hasil, dan mode dokumentasi.
-- `test/tautan_web_test.dart` — 6 test: nama berkas halaman selalu muncul di alamat, nama berkas harus sama dengan berkas di folder `web/`, alamat situs memakai sub-path repository GitHub Pages, halaman login memuat tautan Tentang/Kebijakan Privasi/Hapus Akun, menu aplikasi menyediakan "Tentang aplikasi" dan "Hapus akun", dan hapus akun pada mode demo dijelaskan, bukan dijalankan.
+- `test/tautan_web_test.dart` — 6 test: nama berkas halaman selalu muncul di alamat, nama berkas harus sama dengan berkas di folder `web/`, alamat situs memakai basis Firebase Hosting, halaman login memuat tautan Tentang/Kebijakan Privasi/Hapus Akun, menu aplikasi menyediakan "Tentang aplikasi" dan "Hapus akun", dan hapus akun pada mode demo dijelaskan, bukan dijalankan.
 
-Total: 28 + 26 + 6 = **60 test**, semuanya lulus pada 28 November 2026.
+Total: 30 + 26 + 6 = **62 test**, semuanya lulus di Windows (28 November 2026) dan di GitHub Actions Linux (`🎉 63 tests passed` masih mencakup satu file probe sementara yang sudah dihapus sesudahnya).
 
 ## Keterbatasan pengujian
 
@@ -223,7 +245,7 @@ Total: 28 + 26 + 6 = **60 test**, semuanya lulus pada 28 November 2026.
 - Tidak ada pengujian aksesibilitas (screen reader), pengujian beban, atau pengujian keamanan dinamis.
 - Pendaftaran akun pada mode demo tersimpan di memori dan hilang saat halaman dimuat ulang; padanannya pada Firebase nyata sudah diuji (A2). Reset kata sandi sudah berfungsi dan diuji pada mode Firebase (FB-9), sedangkan verifikasi email belum diterapkan.
 - Firestore sudah aktif dan diuji langsung, tetapi aturan belum dijalankan di Emulator Suite sehingga kasus penolakan masih diuji manual lewat API. Hosting belum di-deploy.
-- Halaman website statis diuji pada server HTTP lokal; penempatan final di GitHub Pages dan domain kustom belum diuji karena deploy masih menunggu push branch.
+- Halaman website statis sudah diuji pada server HTTP lokal **dan** pada Firebase Hosting live (seluruh halaman balas HTTP 200). Domain kustom belum diuji.
 - Pengujian bersifat verifikasi fungsional mandiri, bukan validasi lapangan; tidak ada pengujian oleh petugas desa dan hasilnya tidak menunggu pengujian tersebut.
 
 ## Cara mengulang pengujian

@@ -50,7 +50,7 @@ Belum selesai: project Firebase nyata (Spark), Auth + role, pengujian rules di E
 
 ## 4. Repository dan bukti
 
-Buka repository GitHub, `README.md`, `lib/`, `test/`, `docs/`, `firestore.rules`, dan riwayat commit. Demo web tersedia di https://bamsuti.github.io/BLT-DD-prioritas/ (sejak 10 November 2026 memakai Firebase Authentication project `bltdd-prioritas-6f007`; data calon tetap simulasi karena Firestore menyusul minggu 10). Tunjukkan bahwa:
+Buka repository GitHub, `README.md`, `lib/`, `test/`, `docs/`, `firestore.rules`, dan riwayat commit. Demo web tersedia di https://bltdd-prioritas-6f007.web.app/ (sejak 10 November 2026 memakai Firebase Authentication project `bltdd-prioritas-6f007`; data calon tetap simulasi karena Firestore menyusul minggu 10). Tunjukkan bahwa:
 
 - 24 test otomatis lulus (`flutter test`);
 - build Web berhasil dan screenshot runtime tersedia;
@@ -67,7 +67,7 @@ Buka repository GitHub, `README.md`, `lib/`, `test/`, `docs/`, `firestore.rules`
 - [x] Proposal UTS PDF lengkap (masalah, persona, sembilan user story, kebutuhan, user flow, sitemap, wireframe, tech stack, Firestore).
 - [x] Video presentasi delapan babak dirender (6:15, 1080p, narasi TTS, demo runtime asli termasuk form valid + SnackBar); video tersedia di YouTube <https://youtu.be/HNK0bMPqo08> dan di repository.
 - [x] Video menjawab empat pertanyaan wajib (masalah, pengguna, prioritas, penyimpanan data).
-- [x] Build web diterbitkan di GitHub Pages dan halaman login terverifikasi terbuka.
+- [x] Build web diterbitkan di Firebase Hosting (https://bltdd-prioritas-6f007.web.app) dan halaman login terverifikasi terbuka.
 - [x] Skenario uji mode demo diisi hasil aktual.
 - [x] Bobot dan interpretasi ditandai sebagai simulasi.
 - [x] Tidak ada data pribadi atau rahasia konfigurasi di repository.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:blt_dd_prioritas/data/data_simulasi.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
+import 'package:blt_dd_prioritas/models/katalog_publik.dart';
 import 'package:blt_dd_prioritas/models/pengguna.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
 import 'package:blt_dd_prioritas/services/pengecualian.dart';
@@ -33,6 +34,7 @@ class LayananMemori implements LayananData {
   final Map<String, CalonPenerima> _calon = {};
   final Map<String, Pengguna> _pengguna = {};
   final List<HasilPrioritas> _hasil = [];
+  KatalogPublik? _katalog;
   final List<void Function()> _pendengar = [];
   var _urutanHasil = 0;
 
@@ -161,6 +163,9 @@ class LayananMemori implements LayananData {
       waktu: DateTime.now(),
     );
     _hasil.add(hasil);
+    // Katalog publik terbit setiap kali proses Prioritas selesai, sama
+    // seperti pada mode Firebase.
+    _katalog = KatalogPublik.dariHasil(hasil);
     _beritahu();
   }
 
@@ -181,6 +186,9 @@ class LayananMemori implements LayananData {
   @override
   Stream<HasilPrioritas?> streamHasilTerbaru() =>
       _pantau(() => _hasil.isEmpty ? null : _hasil.last);
+
+  @override
+  Stream<KatalogPublik?> streamKatalogTerbaru() => _pantau(() => _katalog);
 
   @override
   Future<void> dispose() async {

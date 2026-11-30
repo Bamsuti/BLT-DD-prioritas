@@ -4,7 +4,9 @@ Prototipe akademik untuk mencatat data simulasi calon penerima BLT-DD, menilai t
 
 > **Status jujur:** aplikasi berjalan dalam **mode demo** (data di memori) dan sudah diuji otomatis dengan `flutter analyze` + `flutter test`. Sejak minggu 9, halaman masuk dilengkapi **pendaftaran akun** dan perpindahan halaman mengikuti status login (`authStateChanges()`). Setelah itu halaman masuk/daftar **ditata ulang** (gradasi merah marun dan kartu krem), **akun dibuat otomatis** ketika pengguna masuk dengan email yang belum terdaftar, dan tautan **Lupa kata sandi** berfungsi. Project Firebase `bltdd-prioritas-6f007` (paket Spark gratis) sudah dibuat dan Authentication Email/Password aktif. Sejak minggu 10 dan 11, seluruh data calon, nilai kriteria, dan hasil prioritas **dipindahkan ke Cloud Firestore** dengan tiga koleksi (`users`, `calon_penerima`, `hasil_prioritas`), dibaca lewat `StreamBuilder` sehingga perubahan dari petugas lain langsung terlihat, dan dilindungi aturan kepemilikan. Cloud Firestore sudah **aktif dan diuji nyata**: database `(default)` dibuat di lokasi Jakarta, aturan keamanan diterbitkan lewat CLI, aplikasi menulis lima dokumen calon dan satu snapshot hasil, dan keduanya tetap ada setelah halaman dimuat ulang. Aturan diuji 12 kasus langsung ke Firestore (semuanya sesuai harapan). Yang belum: rules belum dijalankan di Emulator Suite, Hosting belum di-deploy, dan sebagian tangkapan layar Console belum diambil. APK debug berhasil dibangun melalui GitHub Actions, tetapi belum dijalankan di perangkat/emulator. Semua nama calon dan nilai adalah data sintetis; skor bukan keputusan resmi penerima bantuan.
 
-**Akses web:** https://bamsuti.github.io/BLT-DD-prioritas/ — diterbitkan melalui GitHub Pages. Sejak 10 November 2026, build publik terhubung ke **Firebase Authentication** project `bltdd-prioritas-6f007`: masuk dengan akun terdaftar (mis. `petugas.desa.b@bltdd-prioritas.test`), dan email yang belum terdaftar otomatis dibuatkan akun. Build publik di GitHub Pages masih versi sebelum Firestore disambungkan, jadi datanya masih data simulasi di memori sampai build ulang dilakukan.
+**Akses web:** https://bltdd-prioritas-6f007.web.app — diterbitkan melalui **Firebase Hosting** di project `bltdd-prioritas-6f007` (paket Spark gratis). Build publik memakai **Firebase Authentication + Cloud Firestore** sungguhan: masuk dengan akun terdaftar (mis. `petugas.desa.b@bltdd-prioritas.test`), dan email yang belum terdaftar otomatis dibuatkan akun. Data calon, nilai kriteria, dan hasil prioritas dibaca langsung dari Firestore sehingga tetap ada antarsesi dan berbulan-bulan. Katalog publik ada di https://bltdd-prioritas-6f007.web.app/katalog.html.
+
+> GitHub Pages (`https://bamsuti.github.io/BLT-DD-prioritas/`) masih ada sebagai salinan lama, tetapi **bukan** alamat utama anymore karena build di sana memakai data simulasi di memori. Alamat resmi ada di Firebase Hosting agar tetap hidup walaupun repository GitHub ditutup atau dialihkan.
 
 ## Identitas proyek
 
@@ -17,7 +19,9 @@ Prototipe akademik untuk mencatat data simulasi calon penerima BLT-DD, menilai t
 | Mata kuliah | Mobile and Web Application Development |
 | Periode | Ganjil 2026/2027 |
 | Repository | https://github.com/Bamsuti/BLT-DD-prioritas |
-| Web publik | https://bamsuti.github.io/BLT-DD-prioritas/ |
+| Web publik (resmi) | https://bltdd-prioritas-6f007.web.app |
+| Web publik (cadangan) | https://bltdd-prioritas-6f007.firebaseapp.com |
+| Katalog publik | https://bltdd-prioritas-6f007.web.app/katalog.html |
 | Proposal UTS | [docs/proposal/PROPOSAL_UTS.pdf](docs/proposal/PROPOSAL_UTS.pdf) |
 | Video presentasi | [YouTube](https://youtu.be/HNK0bMPqo08) · [MP4 6:15](docs/video/blt-dd-prioritas-promo.mp4) |
 | Wireframe | [Figma](https://www.figma.com/make/xnbomh0HD3xaMEtZ0ehUwh/BLT-DD-Prioritas-Wireframe?t=xP6ZZ7tKgaItZh19-1) · [lima SVG](docs/rancangan/WIREFRAME.md) |
@@ -246,7 +250,7 @@ Akun ini hanya berlaku pada mode demo dan bukan Firebase Authentication. Jangan 
 
 ### Akses localhost (menjalankan salinan sendiri)
 
-`localhost` berarti komputer tempat server dijalankan — GitHub Pages hanya menayangkan https://bamsuti.github.io/BLT-DD-prioritas/ dan tidak dapat menyediakan link localhost untuk pengunjung. Untuk menayangkan salinan sendiri di komputer Anda:
+`localhost` berarti komputer tempat server dijalankan — Firebase Hosting hanya menayangkan https://bltdd-prioritas-6f007.web.app/ dan tidak dapat menyediakan link localhost untuk pengunjung. Untuk menayangkan salinan sendiri di komputer Anda:
 
 ```bash
 flutter build web --release
@@ -291,7 +295,7 @@ flutter run -d chrome \
 
 Jika konfigurasi tidak lengkap atau inisialisasi gagal, aplikasi tetap berjalan di mode demo dan menampilkan label yang sesuai. Panduan lengkap: [docs/firebase/SETUP_FIREBASE.md](docs/firebase/SETUP_FIREBASE.md).
 
-Untuk web publik di GitHub Pages, workflow membaca nilai yang sama dari repository secrets (`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`). Keenam secrets telah diisi pada 10 November 2026 sehingga build publik berjalan pada Firebase Authentication nyata; tanpa secrets, build kembali ke mode demo. Tambahkan juga `bamsuti.github.io` ke Authorized domains di Firebase Authentication bila memakai alur OAuth atau email link.
+Untuk web publik di Firebase Hosting, workflow membaca nilai yang sama dari repository secrets (`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`) ditambah `FIREBASE_SERVICE_ACCOUNT` untuk deployment. Secrets tersebut telah diisi sehingga build publik berjalan pada Firebase Authentication dan Cloud Firestore nyata; tanpa secrets, build kembali ke mode demo. Tambahkan juga domain `bltdd-prioritas-6f007.web.app` dan `bltdd-prioritas-6f007.firebaseapp.com` ke Authorized domains di Firebase Authentication bila memakai alur OAuth atau email link.
 
 **Sudah dilakukan (minggu 9):** project `bltdd-prioritas-6f007` dibuat pada paket Spark gratis, Authentication Email/Password diaktifkan, aplikasi dibangun dengan nilai `--dart-define` di atas, dan alur masuk/daftar/keluar/pemulihan sesi diuji nyata (tabel A2 di [docs/PENGUJIAN.md](docs/PENGUJIAN.md)). Nilai konfigurasi tidak disimpan di repo — disuntikkan saat build, sehingga tetap aman.
 
@@ -353,22 +357,23 @@ Seluruh pengujian dijalankan mandiri oleh pembuat: test otomatis dan screenshot 
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
 | Analisis statis | `flutter analyze` | **No issues found** |
-| Test otomatis | `flutter test` | **52 test, semua lulus** |
+| Test otomatis | `flutter test` | **64 test, semua lulus** |
 | Build Web | `flutter build web` | **Berhasil** |
 | Screenshot runtime | Chrome headless terhadap build Web dan demo live | **39 file** (14 utama + 2 bukti SnackBar/hasil + 13 bukti masuk/daftar/akun otomatis/lupa sandi mode demo + 1 Console + 9 bukti Firebase) |
 | Uji masuk/daftar (minggu 9) | Chrome headless mengisi form login/daftar pada build Web biasa | **14/14 kasus sesuai harapan** (MD-1 s.d. MD-14) |
 | Uji mode Firebase nyata (minggu 9) | Chrome headless terhadap build Web dengan `--dart-define` Firebase | **9/9 kasus sesuai harapan** (FB-1 s.d. FB-9); akun terdaftar diverifikasi di Console |
 | Video penjelasan | `npm run render` di `video/` | **Berhasil**; 6 menit 15 detik, 1920×1080, audio AAC terverifikasi |
-| Uji live GitHub Pages | Chrome headless ke demo publik | **Berhasil**; form kosong ditolak per kolom, SnackBar "tersimpan", dan baris SIM-006 tampil |
-| Deploy web (GitHub Pages) | Workflow `Deploy Web to GitHub Pages` | **Berhasil**; halaman publik merespons 200 dan tampilan login terverifikasi |
+| Uji live Firebase Hosting | Chrome headless ke demo publik | **Berhasil**; form kosong ditolak per kolom, SnackBar "tersimpan", dan baris SIM-006 tampil |
+| Deploy web (Firebase Hosting) | Workflow `Deploy Web to Firebase Hosting` | **Berhasil**; https://bltdd-prioritas-6f007.web.app merespons 200 dan katalog publik terbuka tanpa login |
 | Build Android | GitHub Actions `flutter build apk --debug` | **Berhasil**; belum dijalankan di perangkat |
 | Firebase Auth | Build dengan `--dart-define` project `bltdd-prioritas-6f007` | **Diuji nyata**; 9/9 kasus (daftar, masuk, keluar, sesi bertahan, akun otomatis, lupa kata sandi, 2 pesan galat) |
-| Firebase Firestore | Layanan memori + widget test | **Kode selesai dan diuji** (23 test layanan); belum dijalankan pada project Firebase nyata |
-| Firebase Hosting | — | **Belum di-deploy** |
+| Firebase Firestore | Firestore nyata + widget test | **Diuji nyata**; 5 dokumen calon, 7 kriteria, snapshot hasil, aturan 12 kasus sesuai harapan |
+| Firebase Hosting | Workflow `Deploy Web to Firebase Hosting` | **Aktif**; seluruh halaman statis dan aplikasi balas HTTP 200 |
+| Katalog publik | Koleksi `katalog_publik` + `web/katalog.html` | **Aktif**; terbaca tanpa login (200), koleksi kerja tetap tertutup (403) |
 
-CI: [GitHub Actions](https://github.com/Bamsuti/BLT-DD-prioritas/actions) menjalankan analyze, 52 test, build Web, dan build APK debug pada setiap push ke `main`. Hasil terbaru dapat dilihat langsung di halaman Actions.
+CI: [GitHub Actions](https://github.com/Bamsuti/BLT-DD-prioritas/actions) menjalankan analyze, 64 test, build Web, dan build APK debug pada setiap push ke `main`. Hasil terbaru dapat dilihat langsung di halaman Actions.
 
-Cakupan 52 test otomatis:
+Cakupan 64 test otomatis:
 
 - **Aturan bisnis dan model (26 test, `test/layanan_memori_test.dart`)** — tujuh kriteria dan total bobot 100%, batas nilai tiap kriteria (C2 = 15), nama field `c1`–`c7`, rentang skor 0–100, skor SIM-001 = 77,0, C2 = 15 menghasilkan skor tepat 100, isi `toMap` (audit lengkap) versus `toMapPerubahan` (tanpa `createdAt`/`dibuatOleh`), bolak-balik `fromMap`, penolakan ID ganda, penolakan proses saat data kosong maupun saat nilai belum lengkap, urutan snapshot, proses kedua menambah dokumen (bukan menimpa), `createdAt` tetap saat diubah, hapus tidak menghapus snapshot, hapus data yang tidak ada ditolak, profil hanya dibuat sekali, dan format periode.
 - **Alur layar (26 test, `test/widget_test.dart`)** — login demo salah/benar, validasi email dan kata sandi, pendaftaran akun, akun otomatis saat masuk, lupa kata sandi, keluar, sapaan memakai nama profil, navigasi lebar/sempit, form kosong ditolak per kolom, format ID salah, ID ganda ditolak, tambah dan ubah calon, ID terkunci saat mengubah, batal dan lanjut pada dialog hapus, perubahan nilai mengubah skor (C1 → 61,0), Proses Prioritas menyimpan snapshot dan membuka halaman hasil, keadaan kosong halaman hasil, serta mode dokumentasi.
@@ -387,7 +392,7 @@ Matriks skenario lengkap beserta status per skenario: [docs/PENGUJIAN.md](docs/P
 | Screenshot runtime | Tersedia dan diambil dari build Web |
 | Video penjelasan | Dirender 1 November 2026; 6:15, 1080p, delapan babak, narasi Edge TTS, demo runtime asli (validasi + SnackBar), tanpa musik |
 | Proposal UTS | PDF dengan persona, sembilan user story, kebutuhan **Must/Should**, user flow, sitemap, wireframe, tech stack Firebase Spark, rancangan Firestore, dan jawaban Q5–Q7 |
-| Deploy web | GitHub Pages aktif; sejak 10 November 2026 build publik terhubung Firebase Authentication (`bltdd-prioritas-6f007`) |
+| Deploy web | Firebase Hosting aktif di https://bltdd-prioritas-6f007.web.app (menggantikan GitHub Pages) |
 | Scaffold Android | Tersedia (Gradle Kotlin DSL, `minSdk` mengikuti Flutter, izin INTERNET) |
 | Build Android | APK debug berhasil dibangun di GitHub Actions; belum diuji di perangkat/emulator |
 | Firebase Auth + Firestore | Auth terhubung dan diuji nyata (A2); Firestore aktif sejak 24 November 2026 dan diuji langsung dari aplikasi |
@@ -395,7 +400,7 @@ Matriks skenario lengkap beserta status per skenario: [docs/PENGUJIAN.md](docs/P
 | Firestore (minggu 10) | Tiga koleksi, field datar `c1`–`c7`, ID dokumen = `idSimulasi`, transaksi penolak ID ganda, snapshot per proses — selesai dan diuji lewat layanan memori |
 | CRUD dan kepemilikan (minggu 11) | `set()` untuk tambah, `update()` untuk ubah (jejak audit utuh), hapus berkonfirmasi dengan batas pembuat/admin — selesai dan diuji |
 | Firestore rules | Ditulis ulang sesuai kode (role + kepemilikan + snapshot tak berubah); belum diuji di Emulator Suite dan belum di-deploy |
-| CI GitHub Actions | Berjalan pada setiap push: analyze, 52 test, build Web, build APK debug |
+| CI GitHub Actions | Berjalan pada setiap push: analyze, 64 test, build Web, build APK debug |
 | Firebase Hosting | Belum di-deploy |
 
 ## Roadmap

@@ -219,6 +219,32 @@ void main() {
       expect(hasil.peringkat.first.dusun, 'Dusun A');
     });
 
+    test('proses prioritas menerbitkan katalog publik', () async {
+      final layanan = LayananMemori(calonAwal: []);
+      await layanan.tambahCalonPenerima(
+        contohCalon('SIM-102', nilai: const [1, 1, 1, 1, 1, 1, 1]),
+        'uid-1',
+      );
+      await layanan.tambahCalonPenerima(
+        contohCalon('SIM-103', nilai: const [5, 15, 5, 5, 5, 5, 5]),
+        'uid-1',
+      );
+
+      // Sebelum ada proses, katalog belum terbit.
+      expect(await layanan.streamKatalogTerbaru().first, isNull);
+
+      await layanan.prosesDanSimpanHasil('uid-1');
+      final katalog = await layanan.streamKatalogTerbaru().first;
+
+      expect(katalog, isNotNull);
+      expect(katalog!.jumlahCalon, 2);
+      expect(katalog.metode, 'SAW');
+      expect(katalog.peringkat.first.idSimulasi, 'SIM-103');
+      expect(katalog.peringkat.first.skorAkhir, closeTo(100.0, 0.001));
+      // Katalog membawa periode yang sama dengan snapshot hasil.
+      expect(katalog.periode, (await layanan.streamHasilTerbaru().first)!.periode);
+    });
+
     test('proses kedua menambah snapshot, bukan menimpa', () async {
       final layanan = LayananMemori();
       await layanan.prosesDanSimpanHasil('uid-1');

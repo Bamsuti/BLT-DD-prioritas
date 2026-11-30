@@ -412,6 +412,17 @@ class _FooterTautanWeb extends StatelessWidget {
       runSpacing: 2,
       children: [
         TextButton(
+          key: const Key('link-katalog'),
+          onPressed: () => _buka(context, HalamanWeb.katalog),
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text('Katalog Publik', style: TextStyle(fontSize: 12.5)),
+        ),
+        TextButton(
           key: const Key('link-tentang'),
           onPressed: () => _buka(context, HalamanWeb.tentang),
           style: TextButton.styleFrom(

@@ -32,11 +32,15 @@ void main() {
       expect(HalamanWeb.tentang, 'tentang.html');
       expect(HalamanWeb.privasi, 'kebijakan-privasi.html');
       expect(HalamanWeb.hapusAkun, 'hapus-akun.html');
+      expect(HalamanWeb.katalog, 'katalog.html');
     });
 
-    test('alamat situs memakai sub-path repository GitHub Pages', () {
-      expect(alamatSitus, contains('/BLT-DD-prioritas'));
+    test('alamat situs menunjuk Firebase Hosting milik sendiri', () {
+      // Situs harus melekat pada project Firebase pemilik, bukan repository
+      // GitHub, supaya tetap hidup walaupun repository ditutup.
+      expect(alamatSitus, contains('bltdd-prioritas-6f007.web.app'));
       expect(alamatSitus, startsWith('https://'));
+      expect(alamatSitus, isNot(contains('github.io')));
     });
   });
 
@@ -47,6 +51,11 @@ void main() {
       expect(find.byKey(const Key('link-tentang')), findsOneWidget);
       expect(find.byKey(const Key('link-privasi')), findsOneWidget);
       expect(find.byKey(const Key('link-hapus-akun')), findsOneWidget);
+    });
+
+    testWidgets('memuat tautan katalog publik', (tester) async {
+      await tester.pumpWidget(const BLTDDApp());
+      expect(find.byKey(const Key('link-katalog')), findsOneWidget);
     });
   });
 

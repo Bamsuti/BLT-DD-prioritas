@@ -10,6 +10,7 @@ coverage/
 .idea/
 .vscode/
 # Firebase and local configuration
+.firebase/
 lib/firebase_options.dart
 android/app/google-services.json
 android/local.properties

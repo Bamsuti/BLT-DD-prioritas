@@ -47,7 +47,7 @@ Pesan yang muncul ke pengguna jelas dan bahasa Indonesia.
 `web/kebijakan-privasi.html`, dan `web/hapus-akun.html` ikut ter-build bersama
 aplikasi dan saling tertaut. Tautan di dalam aplikasi memakai tautan relatif
 di peramban dan alamat absolut di Android, sehingga keduanya benar saat
-diletakkan di sub-path GitHub Pages.
+diletakkan di sub-path hosting.
 
 ### 1.3 Yang menjadi PRONYA: aplikasi satu kesatuan
 
@@ -67,7 +67,7 @@ Flutter Project (blt_dd_prioritas)
 ├── android/              → konfigurasi Android (targetSdk 36)
 ├── firestore.rules       → aturan keamanan
 ├── firebase.json         → konfigurasi Firestore Rules + Hosting
-└── .github/workflows/    → CI otomatis + deploy GitHub Pages
+└── .github/workflows/    → CI otomatis + deploy Firebase Hosting + penjaga keaktifan
 ```
 
 Alur data satu arah dan mudah dibaca:
@@ -91,15 +91,22 @@ LayananFirestore → Cloud Firestore (data asli,—cloud)
 |---|---|---|---|
 | 1 | Aplikasi Flutter dengan 5 halaman | ✅ Selesai | — |
 | 2 | CRUD penuh di Firestore (tambah, tampil, ubah, hapus) | ✅ Selesai | — |
-| 3 | Security Rules berbasis peran + kepemilikan | ✅ Selesai | **Publish di Console** |
-| 4 | Test otomatis | ✅ 60 test lulus | — |
+| 3 | Security Rules berbasis peran + kepemilikan | ✅ **Sudah dipublish** (28 Nov 2026) | — |
+| 4 | Test otomatis | ✅ **62 test lulus** (Windows + Linux CI) | — |
 | 5 | `flutter analyze` | ✅ No issues found | — |
 | 6 | Build Web release | ✅ Berhasil | — |
-| 7 | Build APK debug | ✅ Berhasil | — |
+| 7 | Build APK debug | ✅ Berhasil (lokal + CI) | — |
 | 8 | Nama paket + targetSdk 36 untuk Play | ✅ Disiapkan | **Setujui dengan dosen** |
 | 9 | 3 halaman statis (tentang, privasi, hapus akun) | ✅ Selesai & sudah diisi | Tinjau isi |
-| 10 | Push branch ke GitHub | ✅ Commit dibuat | **Anda push** |
-| 11 | Upload ke Google Play | ❌ Belum | **Dosen yang melakukan** |
+| 10 | Push branch ke GitHub + merge ke `main` | ✅ **Sudah** (CI hijau) | — |
+| 11 | Situs online di Firebase Hosting | ✅ **Sudah online** (Firebase Auth + Cloud Firestore nyata) | — |
+| 12 | Upload ke Google Play | ❌ Belum | **Dosen yang melakukan** |
+
+> **Kabar baik per 28 November 2026:** situs sudah terbit dan berjalan di
+> <https://bltdd-prioritas-6f007.web.app/> dalam mode **Firebase** (bukan
+> mode demo), lengkap dengan tiga halaman website. Yang tersisa hanya bagian
+> yang memang harus lewat akun dosen: persetujuan nama paket, keystore rilis,
+> dan unggah AAB ke Google Play Console.
 
 ---
 
@@ -128,12 +135,24 @@ Semua alamat email memakai tautan `mailto:` sehingga bisa diklik langsung.
 >
 > Jangan menaruh email pribadi lain di dalam halaman publik.
 
-### Langkah 2 — Publish Security Rules terbaru di Firebase Console
+### Langkah 2 — Publish Security Rules (✅ sudah selesai 28 November 2026)
 
-Rules yang dipakai aplikasi sudah final di berkas `firestore.rules`. Rules di
-Console harus **sama persis** dengan berkas itu, kalau tidak perilakunya berbeda.
+Rules yang dipakai aplikasi sudah final di berkas `firestore.rules` dan **sudah
+diterbitkan** ke project `bltdd-prioritas-6f007` pada 28 November 2026. Rules di
+Console **sama persis** dengan berkas itu.
 
-**Cara publishes tanpa mengpasang Firebase CLI** (paling mudah):
+Kalau nanti Anda mengubah `firestore.rules`, terbitkan ulang dengan cara ini.
+
+**Cara publish dengan CLI (dipakai untuk rules ini):**
+
+```bash
+npm install -g firebase-tools
+firebase login                # masuk memakai Gmail Anda
+cd blt_dd_prioritas
+firebase deploy --only firestore:rules --project bltdd-prioritas-6f007
+```
+
+**Cara publish tanpa CLI (paling mudah):**
 
 1. Buka <https://console.firebase.google.com> → pilih project **BLTDD Prioritas**
    (`bltdd-prioritas-6f007`).
@@ -141,63 +160,54 @@ Console harus **sama persis** dengan berkas itu, kalau tidak perilakunya berbeda
 3. Buka berkas `firestore.rules` di repository, salin seluruh isinya.
 4. Tempel ke editor Rules di Console, lalu klik **Publish**.
 
-**Cara publishes dengan CLI** (lebih cepat untuk sering mengubah):
-
-```bash
-npm install -g firebase-tools
-firebase login                # masuk memakai Gmail Anda
-cd blt_dd_prioritas
-firebase use bltdd-prioritas-6f007
-firebase deploy --only firestore:rules
-```
-
-### Langkah 3 — Pastikan setiap akun punya peran
+### Langkah 3 — Peran setiap akun (✅ otomatis, tidak perlu manual)
 
 Aplikasi membaca `role` dari dokumen `users/{uid}`.
 
-1. **Firebase Console → Authentication → Users** → klik salah satu akun →
-   salin **UID**-nya.
-2. **Firestore Database → users → klik dokumen dengan UID tersebut** →
-   pastikan field `role` bernilai `"petugas"` atau `"admin"`.
-3. Field `role` **tidak boleh** diubah dari aplikasi. Untuk mengangkat seseorang
-   jadi admin, ubah manual di Console.
+1. **Saat akun masuk pertama kali**, aplikasi membuat dokumen profilnya sendiri
+   dengan `role = 'petugas'`. Jadi **tidak ada langkah manual** untuk petugas biasa.
+2. Untuk mengangkat seseorang jadi `admin`: Firebase Console → Authentication →
+   Users → salin UID → Firestore Database → `users` → dokumen dengan UID itu →
+   ubah field `role` menjadi `admin`.
+3. Field `role` **tidak boleh** diubah dari aplikasi. Security Rules menolak
+   permintaan naik privilege (sudah diuji: PATCH `role` → 403).
 
-> Akun yang baru masuk otomatis memakai `role = 'petugas'`, jadi tidak perlu
-> langkah manual untuk petugas biasa.
+> Pada 28 November 2026 baru ada satu dokumen profil
+> (`uji.rules.a@bltdd-prioritas.test`, role `petugas`). Empat akun lain di tab
+> Authentication belum pernah masuk, jadi dokumen profilnya belum dibuat.
+> Begitu salah satu masuk, profilnya otomatis terbentuk.
 
-### Langkah 4 — Isi secret GitHub Actions lalu push branch
+### Langkah 4 — Secret GitHub Actions dan push branch (✅ sudah selesai)
 
-Aplikasi di GitHub Pages dibangun dengan konfigurasi Firebase yang diambil dari
+Aplikasi di Firebase Hosting dibangun dengan konfigurasi Firebase yang diambil dari
 **secret**, bukan dari kode.
 
-1. Buka repository <https://github.com/Bamsuti/BLT-DD-prioritas> →
-   **Settings → Secrets and variables → Actions → New repository secret**.
-2. Tambahkan enam secret berikut (nilai diambil dari
-   **Firebase Console → Project settings → General → Your apps → Web**):
+1. **Enam secret sudah dibuat** pada 9 November 2026:
+   `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`,
+   `FIREBASE_PROJECT_ID`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`.
 
-   | Nama secret | Nilai |
+2. **Branch sudah di-push dan digabung ke `main`** pada 28 November 2026.
+   CI *Flutter CI* dan *Deploy Web to Firebase Hosting* keduanya hijau, dan situs
+   sudah terbit:
+
+   | Halaman | Alamat |
    |---|---|
-   | `FIREBASE_API_KEY` | `AIza...` |
-   | `FIREBASE_APP_ID` | `1:...:web:...` |
-   | `FIREBASE_MESSAGING_SENDER_ID` | angka |
-   | `FIREBASE_PROJECT_ID` | `bltdd-prioritas-6f007` |
-   | `FIREBASE_AUTH_DOMAIN` | `bltdd-prioritas-6f007.firebaseapp.com` |
-   | `FIREBASE_STORAGE_BUCKET` | `bltdd-prioritas-6f007.appspot.com` |
+   | Aplikasi | <https://bltdd-prioritas-6f007.web.app/> |
+   | Tentang | <https://bltdd-prioritas-6f007.web.app/tentang.html> |
+   | Kebijakan Privasi | <https://bltdd-prioritas-6f007.web.app/kebijakan-privasi.html> |
+   | Hapus Akun | <https://bltdd-prioritas-6f007.web.app/hapus-akun.html> |
 
-3. Push branch dari komputer:
+3. Kalau Anda menambah perubahan dan mau menerbitkannya lagi:
 
 ```bash
 cd blt_dd_prioritas
-git switch minggu-11-pemulihan
-git push -u origin minggu-11-pemulihan
+git add -A
+git commit -m "deskripsi perubahan"
+git push origin main
 ```
 
-4. Buka tab **Actions** di GitHub. Workflow *Deploy Web to GitHub Pages* akan
-   berjalan otomatis. Kalau belum, klik **Run workflow** secara manual.
-
-5. Setelah workflow hijau, situs terbit di
-   <https://bamsuti.github.io/BLT-DD-prioritas/> dan halaman statis di
-   <https://bamsuti.github.io/BLT-DD-prioritas/tentang.html>.
+4. Buka tab **Actions** di GitHub. Workflow *Deploy Web to Firebase Hosting* berjalan
+   otomatis. Kalau belum, klik **Run workflow** secara manual.
 
 > **Penting:** kalau `<base href>` salah, situs akan tampil kosong. Workflow
 > sudah memakai `--base-href /BLT-DD-prioritas/`. Jangan mengubahnya kecuali
@@ -236,7 +246,7 @@ storeFile=blt-dd-prioritas.jks
 ### Langkah 7 — Bangun App Bundle dan uji di ponsel
 
 ```bash
-# Uji dulu di_release pada perangkat
+# Uji dulu versi release pada perangkat
 flutter build apk --release
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 
@@ -246,12 +256,12 @@ flutter build appbundle --release
 
 Hasilnya: `build/app/outputs/bundle/release/app-release.aab`
 
-### Langkah 8 — Unggah ke Play Console (dosen yang doing)
+### Langkah 8 — Unggah ke Play Console (dosen yang melakukan)
 
 1. Dosen membuka <https://play.google.com/console> → **Create app**.
 2. **App content** → isi tiap bagian:
    - *App access*: **All users**.
-   - *Privacy policy*: tempel URL `https://bamsuti.github.io/BLT-DD-prioritas/kebijakan-privasi.html`.
+   - *Privacy policy*: tempel URL `https://bltdd-prioritas-6f007.web.app/kebijakan-privasi.html`.
    - *Content rating*: isi kuisioner dengan jujur.
    - *Target audience and content*: pilih **Education**, isi alasan singkat
      bahwa aplikasi adalah tugas mata kuliah.
@@ -314,7 +324,7 @@ dilihat dengan `ipconfig`.
 | `permission-denied` | Rules belum Publish, atau akun belum punya `role` | Publish `firestore.rules`; isi `role` di `users/{uid}` |
 | `failed-precondition ... requires an index` | `where()` + `orderBy()` beda field | Hapus `orderBy()` dari query; urutkan di Dart dengan `.sort()` |
 | Loading berputar terus | Database belum dibuat di Console | Build → Firestore Database → Create database |
-| Halaman statis 404 | GitHub Pages belum selesai build | Tunggu workflow selesai; periksa branch `gh-pages` |
+| Halaman statis 404 | Workflow deploy Firebase Hosting belum selesai | Tunggu workflow selesai; periksa tab Actions |
 | `Could not close incremental caches` | Path proyek memuat spasi + cache Kotlin inkremental | `flutter clean`, dan pastikan `kotlin.incremental=false` di `android/gradle.properties` |
 | `plugin cloud_firestore requires a higher Android SDK version` | `minSdk` terlalu kecil | Pakai `minSdk = 24` (sudah diatur) |
 | Login gagal padahal email benar | Domain situs belum terdaftar | Firebase Console → Authentication → Settings → Authorized domains → tambahkan domain |
@@ -328,15 +338,15 @@ dilihat dengan `ipconfig`.
 **Sebelum pertemuan berikutnya**
 
 - [x] Placeholder `[ISI: ...]` di ketiga halaman web sudah diganti (sudah saya isi: `mubaroknabhan@gmail.com`, 28 November 2026, 14 hari kerja)
-- [ ] `firestore.rules` di Console sama dengan berkas di repository
-- [ ] `role` tiap akun di `users/{uid}` sudah diisi
-- [ ] Enam secret GitHub Actions sudah dibuat
-- [ ] Branch `minggu-11-pemulihan` sudah di-push dan workflow hijau
-- [ ] Situs https://bamsuti.github.io/BLT-DD-prioritas/ bisa dibuka dan login
-- [ ] `flutter analyze` → No issues found
-- [ ] `flutter test` → All tests passed (60 test)
-- [ ] `flutter build web --release` berhasil
-- [ ] `flutter build apk --debug` berhasil
+- [x] `firestore.rules` di Console sama dengan berkas di repository (sudah dipublish 28 November 2026)
+- [x] `role` tiap akun otomatis `petugas` saat profil dibuat; `admin` opsional lewat Console
+- [x] Enam secret GitHub Actions sudah dibuat (9 November 2026)
+- [x] Branch `minggu-11-pemulihan` sudah di-push, digabung ke `main`, dan workflow hijau
+- [x] Situs https://bltdd-prioritas-6f007.web.app/ bisa dibuka dan berjalan dalam mode Firebase
+- [x] `flutter analyze` → No issues found
+- [x] `flutter test` → All tests passed (62 test, Windows dan Linux CI)
+- [x] `flutter build web --release` berhasil
+- [x] `flutter build apk --debug` berhasil (lokal + CI)
 - [ ] `flutter build appbundle --release` berhasil
 - [ ] Nama paket disetujui dosen
 - [ ] Keystore dibuat dan salinannya tersimpan aman
@@ -359,11 +369,15 @@ dilihat dengan `ipconfig`.
 2. **Aplikasi ini bukan aplikasi pemerintah** dan tidak berafiliasi dengan
    instansi mana pun. Label ini ada di aplikasi, di halaman web, dan di
    dokumen.
-3. **Pengujian bernilai 60 test otomatis** ditambah 12 kasus penolakan yang
+3. **Pengujian bernilai 62 test otomatis** ditambah 12 kasus penolakan yang
    diuji langsung ke Firestore. Belum ada uji lapangan dengan petugas desa
    nyata, dan belum ada uji di Emulator Suite.
 4. **Pemetaan ERD berbeda dari RoomBook.** Collection `kriteria_bobot` tidak
    dipakai; bobot kriteria disimpan sebagai konstanta di
    `lib/models/kriteria.dart` supaya hanya ada satu sumber kebenaran.
-5. **Rilis Play Store belum dilakukan** —langkah itu dilakukan pada pertemuan
+5. **Rilis Play Store belum dilakukan** — langkah itu dilakukan pada pertemuan
    berikutnya melalui akun dosen.
+6. **Aplikasi belum pernah dijalankan di ponsel fisik.** APK debug sudah
+   berhasil dibangun di komputer dan di CI, tetapi belum ada perangkat Android
+   yang terdeteksi lewat `adb devices`, jadi belum ada bukti sentuhan,
+   keyboard, atau performa nyata di perangkat.

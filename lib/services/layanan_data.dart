@@ -1,5 +1,6 @@
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
+import 'package:blt_dd_prioritas/models/katalog_publik.dart';
 import 'package:blt_dd_prioritas/models/pengguna.dart';
 
 /// Kontrak akses data BLT-DD Prioritas.
@@ -48,6 +49,12 @@ abstract class LayananData {
 
   /// Snapshot terbaru; `null` bila belum pernah ada proses prioritas.
   Stream<HasilPrioritas?> streamHasilTerbaru();
+
+  /// Katalog publik terbaru; `null` bila belum ada katalog yang terbit.
+  ///
+  /// Katalog adalah bagian yang boleh dibaca tanpa masuk, jadi halaman
+  /// katalog publik memakai data yang sama dengan halaman Hasil Prioritas.
+  Stream<KatalogPublik?> streamKatalogTerbaru();
 
   /// Menutup semua langganan. Dipanggil saat keluar atau pada tearDown test.
   Future<void> dispose();

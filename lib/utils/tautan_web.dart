@@ -1,24 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Alamat dasar situs BLT-DD Prioritas yang sudah terbit di GitHub Pages.
+/// Alamat dasar situs BLT-DD Prioritas yang sudah terbit di Firebase Hosting.
 ///
-/// Dipakai pada Android, yang tidak bisa membuka tautan relatif seperti di
-/// peramban. Nilai ini harus sama dengan nama repository di GitHub.
-const String alamatSitus = 'https://bamsuti.github.io/BLT-DD-prioritas';
+/// Hosternya adalah project Firebase milik sendiri (`bltdd-prioritas-6f007`),
+/// sehingga alamatnya melekat pada akun Gmail pemilik dan tidak bergantung
+/// pada repository GitHub. Dipakai pada Android, yang tidak bisa membuka
+/// tautan relatif seperti di peramban.
+const String alamatSitus = 'https://bltdd-prioritas-6f007.web.app';
 
 /// Nama berkas halaman statis yang menyertai aplikasi.
 class HalamanWeb {
   static const tentang = 'tentang.html';
   static const privasi = 'kebijakan-privasi.html';
   static const hapusAkun = 'hapus-akun.html';
+  static const katalog = 'katalog.html';
 }
 
 /// Membangun alamat lengkap satu halaman statis.
 ///
-/// Di peramban dipakai tautan relatif supaya ikut benar ketika situs
-/// diletakkan pada sub-path GitHub Pages (`/BLT-DD-prioritas/`). Di Android
-/// dipakai alamat absolut karena tidak ada konteks URL yang bisa di relativity.
+/// Di peramban dipakai tautan relatif supaya ikut benar pada halaman mana pun
+/// di dalam situs. Di Android dipakai alamat absolut karena tidak ada konteks
+/// URL yang bisa di relativity.
 String alamatHalaman(String namaBerkas) {
   if (kIsWeb) {
     return Uri.base.resolve(namaBerkas).toString();

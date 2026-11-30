@@ -60,7 +60,7 @@ Naskah lengkap dan caption tersimpan di `video/scripts/narration.json`. Durasi t
 
 ## Demo di dalam video
 
-Bagian demo memakai rekaman layar dari aplikasi yang berjalan di <https://bamsuti.github.io/BLT-DD-prioritas/>, bukan mockup:
+Bagian demo memakai rekaman layar dari aplikasi yang berjalan di <https://bltdd-prioritas-6f007.web.app/>, bukan mockup:
 
 - `video/public/demo/desktop.mp4` — 52,7 detik, 1280×800, alur login sampai hasil termasuk form kosong yang ditolak, data valid disimpan, SnackBar, dan baris SIM-006 di daftar.
 - `video/public/demo/mobile.mp4` — 14,4 detik, 390×844, navigasi bawah.

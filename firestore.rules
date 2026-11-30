@@ -117,7 +117,28 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Selain tiga koleksi di atas tidak ada yang boleh diakses dari client.
+    // ---------------------------------------------------------------
+    // katalog_publik — etalase hasil yang boleh dibaca siapa saja
+    // ---------------------------------------------------------------
+    match /katalog_publik/{periode} {
+      // Terbaca publik. Inilah yang membuat halaman katalog bisa dibuka
+      // tanpa login, seperti daftar produk pada marketplace. Isinya hanya
+      // ringkasan peringkat yang memang dirancang untuk dib TRT publik.
+      allow read: if true;
+
+      // Hanya petugas yang boleh menerbitkan katalog. Satu periode punya
+      // satu dokumen katalog, jadi proses berikutnya memperbarui isinya.
+      allow create, update: if petugas()
+        && request.resource.data.periode == periode
+        && request.resource.data.jumlahCalon is int
+        && request.resource.data.jumlahCalon > 0;
+
+      // Katalog yang sudah terbit tidak dihapus, supaya riwayat periode
+      // tetap bisa dibaca.
+      allow delete: if false;
+    }
+
+    // Selain empat koleksi di atas tidak ada yang boleh diakses dari client.
     match /{document=**} {
       allow read, write: if false;
     }
