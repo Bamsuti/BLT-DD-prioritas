@@ -5,7 +5,6 @@ import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/services/app_backend.dart';
 import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/utils/tautan_web.dart';
-import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
 /// Warna kartu krem khas halaman masuk.
 const Color _kartuKrem = Color(0xFFF7ECDD);
@@ -117,6 +116,17 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
+  /// Mengisi kolom email dan kata sandi dengan akun demo bawaan.
+  ///
+  /// Tombol ini menghapus sumber kesalahan paling umum saat memakai aplikasi:
+  /// salah ketik kredensial demo. Isian tetap bisa diubah manual setelahnya.
+  void _isiAkunDemo() {
+    if (_modeDaftar) setState(() => _modeDaftar = false);
+    _email.text = AppBackend.demoEmail;
+    _password.text = AppBackend.demoPassword;
+    setState(() {});
+  }
+
   /// Dialog atur ulang kata sandi. Firebase mengirim tautan ke email;
   /// mode demo tidak memiliki layanan email sehingga dijelaskan apa adanya.
   Future<void> _showResetDialog() async {
@@ -138,7 +148,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final firebaseReady = AppBackend.firebaseReady;
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -160,18 +169,13 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.account_balance_outlined,
-                          color: Colors.white,
-                          size: 28,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          'assets/logo-aplikasi.png',
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.contain,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -211,11 +215,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ModeChip(firebaseReady: firebaseReady),
-                  ),
-                  const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(26),
                     decoration: BoxDecoration(
@@ -329,18 +328,33 @@ class _LoginPageState extends State<LoginPage> {
                               onFieldSubmitted: (_) => _submit(),
                             ),
                           ] else
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                key: const Key('login-forgot'),
-                                onPressed: _loading ? null : _showResetDialog,
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.maroon,
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                TextButton.icon(
+                                  key: const Key('login-fill-demo'),
+                                  onPressed: _loading ? null : _isiAkunDemo,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.maroon,
+                                    padding:
+                                        const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  icon: const Icon(Icons.auto_awesome, size: 18),
+                                  label: const Text('Isi akun demo'),
                                 ),
-                                child: const Text('Lupa kata sandi?'),
-                              ),
+                                TextButton(
+                                  key: const Key('login-forgot'),
+                                  onPressed: _loading ? null : _showResetDialog,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.maroon,
+                                    padding:
+                                        const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  child: const Text('Lupa kata sandi?'),
+                                ),
+                              ],
                             ),
                           const SizedBox(height: 16),
                           FilledButton(
@@ -365,8 +379,15 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  // Wrap, bukan Row: pada layar sempit 390 piksel teks
+                  // "Belum punya akun?" dan tombol "Daftar" Digabung
+                  // melebihi lebar, sehingga Row meluber. Wrap memindahkan
+                  // tombol ke baris berikutnya saat ruang tidak cukup.
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    runSpacing: 2,
                     children: [
                       Text(
                         _modeDaftar ? 'Sudah punya akun?' : 'Belum punya akun?',
@@ -381,6 +402,7 @@ class _LoginPageState extends State<LoginPage> {
                           foregroundColor: Colors.white,
                           textStyle:
                               const TextStyle(fontWeight: FontWeight.w700),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
                         child: Text(_modeDaftar ? 'Masuk' : 'Daftar'),
                       ),
@@ -514,9 +536,10 @@ class _DialogResetSandiState extends State<_DialogResetSandi> {
       } else {
         Navigator.of(context).pop();
         widget.onMessage(
-          'Mode demo tidak dapat mengirim email karena akun hanya tersimpan '
-          'sementara di memori. Tautan atur ulang aktif saat aplikasi '
-          'terhubung ke Firebase.',
+          'Belum terhubung ke Firebase, jadi tautan atur ulang kata sandi '
+          'tidak dapat dikirim. Akun saat ini hanya tersimpan sementara di '
+          'memori. Tautan otomatis aktif setelah aplikasi terhubung ke '
+          'Firebase.',
         );
       }
     } on FirebaseAuthException catch (error) {

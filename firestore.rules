@@ -2,14 +2,17 @@ rules_version = '2';
 
 // Aturan akses Firestore untuk BLT-DD Prioritas.
 //
-// Isinya mengikuti tiga hal yang dibahas pada minggu 10 dan 11:
+// Isinya mengikuti empat hal yang dibahas pada minggu 10, 11, dan 15:
 //   1. hanya petugas yang sudah masuk boleh menyentuh data operasional;
 //   2. data calon hanya boleh diubah/dihapus oleh pembuatnya (atau admin);
-//   3. hasil prioritas adalah snapshot, jadi setelah dibuat tidak boleh diubah.
+//   3. hasil prioritas adalah snapshot, jadi setelah dibuat tidak boleh diubah;
+//   4. peran 'admin' hanya boleh diberikan oleh admin lain, dan keputusan
+//      persetujuan hanya boleh diambil admin.
 //
-// Istilah "petugas" di sini berarti pengguna yang sudah login DAN punya
-// dokumen profil di /users/{uid}. Profil itu dibuat sendiri oleh aplikasi
-// saat login pertama, bukan oleh administrator.
+// Lapis ketiga RBAC ada di berkas ini. Lapis pertama ada di antarmuka
+// (GerbangPeran) dan lapis kedua ada di lapisan layanan (LayananData).
+// Tanpa aturan di sini, siapa pun yang bisa menulis langsung ke Firestore
+// akan bisa mengangkat dirinya sendiri menjadi admin.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -21,10 +24,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
+    // Peran yang dikenali: 'petugas' (nilai lama) dan 'pemohon' (nilai
+    // baru) menunjuk peran yang sama, jadi keduanya diterima.
     function petugas() {
       return masuk()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && profilSaya().role in ['petugas', 'admin'];
+        && profilSaya().role in ['petugas', 'pemohon', 'admin'];
     }
 
     function admin() {
@@ -54,21 +59,35 @@ service cloud.firestore {
     // users — profil petugas
     // ---------------------------------------------------------------
     match /users/{userId} {
-      // Setiap orang hanya boleh membaca profilnya sendiri.
-      allow read: if masuk() && request.auth.uid == userId;
+      // Setiap orang hanya boleh membaca profilnya sendiri. Admin juga
+      // perlu melihat daftar pengguna, jadi admin boleh membaca semua
+      // profil. Yang tetap tidak boleh: membaca profil orang lain saat
+      // bukan admin.
+      allow read: if masuk()
+        && (request.auth.uid == userId || admin());
 
-      // Profil dibuat otomatis saat login pertama. Role sengaja dipaku
-      // 'petugas' supaya tidak ada yang bisa mengangkat dirinya jadi admin
-      // lewat aplikasi. Kenaikan role dilakukan manual di Console.
+      // Profil dibuat otomatis saat login pertama. Role yang boleh dibuat
+      // sendiri hanya peran pemohon. Admin tidak boleh dibuat lewat
+      // pendaftaran, sehingga tidak ada jalan untuk mengangkat diri sendiri.
       allow create: if masuk()
         && request.auth.uid == userId
         && request.resource.data.uid == userId
-        && request.resource.data.role == 'petugas';
+        && request.resource.data.role in ['petugas', 'pemohon'];
 
-      // Nama dan email boleh diperbarui sendiri, role tidak boleh berubah.
-      allow update: if masuk()
-        && request.auth.uid == userId
-        && request.resource.data.role == resource.data.role;
+      // Memperbarui profil sendiri: nama boleh diubah, role tidak.
+      //
+      // Memperbarui profil orang lain: hanya admin yang boleh, dan satu-
+      //-satunya field yang boleh berubah adalah 'role'. Inilah aturan yang
+      // mencegah eskalasi privilege: pemohon biasa tidak bisa menulis role
+      // 'admin' untuk dirinya sendiri maupun untuk orang lain.
+      allow update: if (masuk()
+            && request.auth.uid == userId
+            && request.resource.data.role == resource.data.role)
+        || (admin()
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.namaLengkap == resource.data.namaLengkap
+            && request.resource.data.email == resource.data.email
+            && request.resource.data.role in ['petugas', 'pemohon', 'admin']);
 
       // Pengguna boleh menghapus profilnya sendiri. Ini yang dipakai tombol
       // "Hapus akun" di dalam aplikasi: akun Authentication dihapus setelah
@@ -123,7 +142,7 @@ service cloud.firestore {
     match /katalog_publik/{periode} {
       // Terbaca publik. Inilah yang membuat halaman katalog bisa dibuka
       // tanpa login, seperti daftar produk pada marketplace. Isinya hanya
-      // ringkasan peringkat yang memang dirancang untuk dib TRT publik.
+      // ringkasan peringkat yang memang dirancang untuk dipublikasikan.
       allow read: if true;
 
       // Hanya petugas yang boleh menerbitkan katalog. Satu periode punya
@@ -138,7 +157,40 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Selain empat koleksi di atas tidak ada yang boleh diakses dari client.
+    // ---------------------------------------------------------------
+    // permintaan_persetujuan — pengajuan yang menunggu keputusan admin
+    // ---------------------------------------------------------------
+    match /permintaan_persetujuan/{idPermintaan} {
+      // Pemohon boleh membaca daftar permintaan supaya bisa memantau status
+      // pengajuannya sendiri.
+      allow read: if petugas();
+
+      // Hanya petugas yang boleh mengajukan, dan pengaju harus dirinya
+      // sendiri. Permintaan baru selalu berstatus 'menunggu' dan belum
+      // punya alasan, supaya keputusan tidak bisa ikut dikirim saat membuat.
+      allow create: if petugas()
+        && request.resource.data.pengusul == request.auth.uid
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.alasan == ''
+        && request.resource.data.idSimulasi is string;
+
+      // Hanya admin yang boleh memutuskan, dan hanya permintaan yang belum
+      // punya keputusan. Isi pengajuan tidak boleh berubah, dan alasan
+      // wajib minimal lima karakter supaya keputusan dapat ditelusuri.
+      allow update: if admin()
+        && resource.data.status == 'menunggu'
+        && request.resource.data.pengusul == resource.data.pengusul
+        && request.resource.data.idSimulasi == resource.data.idSimulasi
+        && request.resource.data.namaCalon == resource.data.namaCalon
+        && request.resource.data.dusun == resource.data.dusun
+        && request.resource.data.status in ['disetujui', 'ditolak']
+        && request.resource.data.alasan is string
+        && request.resource.data.alasan.size() >= 5;
+
+      allow delete: if admin();
+    }
+
+    // Selain koleksi di atas tidak ada yang boleh diakses dari client.
     match /{document=**} {
       allow read, write: if false;
     }

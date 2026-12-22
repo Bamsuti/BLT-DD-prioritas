@@ -1,56 +1,65 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="UTF-8" encoding="UTF-8"?>
 <!--
-  Logo BLT-DD Prioritas - varian mark (tanpa latar).
+  Logo BLT-DD Prioritas - varian mark (tanpa latar kotak).
 
-  Dipakai sebagai layer foreground adaptive icon Android: Android sudah
-  menyediakan latar sendiri lewat <background>, sehingga varian ini hanya
-  berisi simbolnya.
+  Dipakai sebagai layer foreground adaptive icon Android dan PWA maskable:
+  perisai sudah berwarna marun sendiri, jadi tidak perlu latar kotak.
+
+  Lihat logo-blt-dd-prioritas.svg untuk penjelasan simbol.
 
   Warna mengikuti tema aplikasi (lib/core/theme.dart):
+    marun      #7A1C2E
+    marun tua  #5E1522
     krem       #F6E7D2
     emas       #E0A458
-
-  Cara membuat PNG dari berkas ini (butuh Inkscape atau ImageMagick):
-    magick -background none -density 512 logo-blt-dd-prioritas-mark.svg -resize 512x512 Icon-512.png
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Logo BLT-DD Prioritas">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Logo BLT-DD Prioritas - Desa Riam Berasap Jaya">
   <defs>
+    <linearGradient id="perisai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8E2237"/>
+      <stop offset="100%" stop-color="#5E1522"/>
+    </linearGradient>
     <linearGradient id="emas" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#F0BC78"/>
       <stop offset="100%" stop-color="#D2913F"/>
     </linearGradient>
   </defs>
 
-  <!-- Tangan terbuka menerima bantuan -->
-  <g fill="#F6E7D2">
-    <!-- jari telunjuk -->
-    <rect x="162" y="238" width="23" height="72" rx="11.5" ry="11.5"/>
-    <!-- jari tengah -->
-    <rect x="192" y="222" width="24" height="88" rx="12" ry="12"/>
-    <!-- jari manjuk -->
-    <rect x="223" y="228" width="24" height="82" rx="12" ry="12"/>
-    <!-- jari kelingking -->
-    <rect x="254" y="246" width="22" height="64" rx="11" ry="11"/>
-    <!-- telapak tangan -->
-    <path d="M150 292
-             C150 284 157 278 165 278
-             L271 278
-             C279 278 286 284 286 292
-             L286 306
-             C286 342 258 366 218 366
-             C178 366 150 342 150 306 Z"/>
+  <!-- Perisai lambang Desa Riam Berasap Jaya -->
+  <path d="M104 120 Q256 68 408 120 L408 300 C408 366 346 406 256 434 C166 406 104 366 104 300 Z"
+        fill="url(#perisai)" stroke="url(#emas)" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Simbol BLT-DD Prioritas di dalam perisai -->
+  <g transform="translate(-25 34) scale(0.86)">
+    <g fill="#F6E7D2">
+      <!-- jari telunjuk -->
+      <rect x="162" y="238" width="23" height="72" rx="11.5" ry="11.5"/>
+      <!-- jari tengah -->
+      <rect x="192" y="222" width="24" height="88" rx="12" ry="12"/>
+      <!-- jari manjuk -->
+      <rect x="223" y="228" width="24" height="82" rx="12" ry="12"/>
+      <!-- jari kelingking -->
+      <rect x="254" y="246" width="22" height="64" rx="11" ry="11"/>
+      <!-- telapak tangan -->
+      <path d="M150 292
+               C150 284 157 278 165 278
+               L271 278
+               C279 278 286 284 286 292
+               L286 306
+               C286 342 258 366 218 366
+               C178 366 150 342 150 306 Z"/>
+    </g>
+
+    <!-- kepala penerima bantuan -->
+    <circle cx="219" cy="178" r="42" fill="#F6E7D2"/>
+
+    <!-- peringkat: tiga bar naik -->
+    <rect x="318" y="336" width="36" height="56" rx="13" ry="13" fill="#F6E7D2" fill-opacity="0.62"/>
+    <rect x="366" y="300" width="36" height="92" rx="13" ry="13" fill="#F6E7D2" fill-opacity="0.84"/>
+    <rect x="414" y="256" width="36" height="136" rx="13" ry="13" fill="url(#emas)"/>
   </g>
 
-  <!-- Kepala penerima bantuan -->
-  <circle cx="219" cy="166" r="40" fill="#F6E7D2"/>
-
-  <!-- Peringkat: tiga bar naik -->
-  <rect x="318" y="336" width="34" height="52" rx="12" ry="12" fill="#F6E7D2" fill-opacity="0.55"/>
-  <rect x="366" y="300" width="34" height="88" rx="12" ry="12" fill="#F6E7D2" fill-opacity="0.8"/>
-  <rect x="414" y="256" width="34" height="132" rx="12" ry="12" fill="url(#emas)"/>
-
   <!-- Bintang di puncak peringkat -->
-  <path d="M431 232
-           L439 252 L460 254 L444 269 L448 290 L431 279 L414 290 L418 269 L402 254 L423 252 Z"
-        fill="#F0BC78" stroke="#5E1522" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M348 200 L356 222 L379 224 L362 240 L366 263 L348 251 L330 263 L334 240 L317 224 L340 222 Z"
+        fill="url(#emas)" stroke="#5E1522" stroke-width="6" stroke-linejoin="round"/>
 </svg>

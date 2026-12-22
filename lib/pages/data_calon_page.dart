@@ -4,22 +4,42 @@ import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/kriteria.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
+import 'package:blt_dd_prioritas/utils/filter_calon.dart';
 import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/utils/validasi_calon.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
+import 'package:blt_dd_prioritas/widgets/lebar_konten.dart';
+
+/// Lebar minimum sebelum daftar berubah menjadi dua kolom.
+///
+/// Angka 860 dipilih karena kartu memuat nama, dusun, skor, dan dua tombol
+/// aksi. Di bawah angka itu, dua kolom membuat tombol terpotong.
+const double _lebarDuaKolom = 860;
+
+/// Tinggi tetap tiap kartu pada tata letak dua kolom.
+///
+/// Tinggi dipatok, bukan memakai `childAspectRatio`. Rasio membuat tinggi
+/// kartu ikut berubah mengikuti lebar, sehingga teks yang panjang membuat
+/// kartu meluber.
+const double _tinggiKartu = 132;
 
 /// Halaman pengelolaan data calon penerima.
 ///
 /// Daftar dibaca lewat StreamBuilder dari collection `calon_penerima`, jadi
 /// begitu petugas lain menyimpan data, isi layar ini ikut berubah tanpa perlu
 /// ditekan refresh.
-class CandidatesPage extends StatelessWidget {
+///
+/// Minggu 13 menambah pencarian dan filter status. Penyaringan berjalan di
+/// Dart atas data yang sudah diterima, bukan sebagai query Firestore, karena
+/// daftar satu petugas masih kecil sehingga tidak perlu indeks gabungan.
+class CandidatesPage extends StatefulWidget {
   const CandidatesPage({
     super.key,
     required this.calonStream,
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
+    this.idSudahDiproses = const {},
   });
 
   final Stream<List<CalonPenerima>> calonStream;
@@ -27,34 +47,64 @@ class CandidatesPage extends StatelessWidget {
   final ValueChanged<CalonPenerima> onEdit;
   final ValueChanged<CalonPenerima> onDelete;
 
+  /// ID simulasi calon yang sudah masuk snapshot hasil prioritas terakhir.
+  /// Dipakai untuk menghitung status "Sudah Jadi Prioritas".
+  final Set<String> idSudahDiproses;
+
+  @override
+  State<CandidatesPage> createState() => _CandidatesPageState();
+}
+
+class _CandidatesPageState extends State<CandidatesPage> {
+  final _pencarian = TextEditingController();
+  String _kataKunci = '';
+  String _status = statusSemua;
+
+  @override
+  void dispose() {
+    _pencarian.dispose();
+    super.dispose();
+  }
+
+  void _setKataKunci(String value) {
+    if (value == _kataKunci) return;
+    setState(() => _kataKunci = value);
+  }
+
+  void _setStatus(String value) {
+    if (value == _status) return;
+    setState(() => _status = value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<CalonPenerima>>(
-      stream: calonStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return KeadaanKosong(
-            ikon: Icons.cloud_off_outlined,
-            pesan: pesanKesalahanFirestore(snapshot.error!),
-          );
-        }
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const MemuatData();
-        }
-        final daftar = snapshot.data ?? const <CalonPenerima>[];
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 16,
-              runSpacing: 12,
-              children: [
-                const SizedBox(
-                  width: 420,
-                  child: Column(
+    return PanelAliran<List<CalonPenerima>>(
+      stream: widget.calonStream,
+      builder: (context, data) {
+        final semua = data ?? const <CalonPenerima>[];
+        final hasil = saringCalon(
+          semua,
+          kataKunci: _kataKunci,
+          status: _status,
+          idSudahDiproses: widget.idSudahDiproses,
+        );
+        final jumlah = hitungStatus(
+          semua,
+          idSudahDiproses: widget.idSudahDiproses,
+        );
+
+        return LebarKonten(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  // Lebar tetap 420 piksel akan memaksa halaman melebar pada
+                  // ponsel 390 piksel sehingga isinya tergeser keluar layar.
+                  // Di layar sempit judul dan tombol ditumpuk, di layar lebar
+                  // keduanya berdampingan.
+                  final sempit = constraints.maxWidth < 560;
+                  const judul = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -72,78 +122,254 @@ class CandidatesPage extends StatelessWidget {
                         style: TextStyle(color: AppColors.muted),
                       ),
                     ],
-                  ),
-                ),
-                FilledButton.icon(
-                  key: const Key('add-candidate'),
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Tambah calon'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (daftar.isEmpty)
-              const SectionCard(
-                title: 'Belum ada data',
-                child:
-                    Text('Klik "Tambah calon" untuk memasukkan data pertama.'),
-              )
-            else
-              ...daftar.map(
-                (calon) => Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.maroon.withValues(alpha: .08),
-                      foregroundColor: AppColors.maroon,
-                      child: const Icon(Icons.person_outline),
-                    ),
-                    title: Text(
-                      calon.namaLabel,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      '${calon.idSimulasi} · ${calon.dusun}'
-                      '${calon.catatan.isEmpty ? '' : ' · ${calon.catatan}'}',
-                    ),
-                    isThreeLine: calon.catatan.isNotEmpty,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
+                  );
+                  final tombol = FilledButton.icon(
+                    key: const Key('add-candidate'),
+                    onPressed: widget.onAdd,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Tambah calon'),
+                  );
+                  if (sempit) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          calon.skorOutOf100.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.maroon,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Ubah',
-                          onPressed: () => onEdit(calon),
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                        IconButton(
-                          tooltip: 'Hapus',
-                          onPressed: () => onDelete(calon),
-                          icon: const Icon(Icons.delete_outline),
-                        ),
+                        judul,
+                        const SizedBox(height: 14),
+                        tombol,
                       ],
-                    ),
-                  ),
-                ),
+                    );
+                  }
+                  return Row(
+                    children: [
+                      const Expanded(child: judul),
+                      const SizedBox(width: 16),
+                      tombol,
+                    ],
+                  );
+                },
               ),
-            const SizedBox(height: 10),
-            const InfoBanner(
-              text:
-                  'Nilai C1–C7 disimpan apa adanya ke Firestore. Angka di kanan '
-                  'adalah skor sementara dari nilai yang tersimpan; angka resmi '
-                  'ada di halaman Hasil Prioritas setelah Proses Prioritas '
-                  'dijalankan.',
+              const SizedBox(height: 18),
+              _BilahPencarian(
+                controller: _pencarian,
+                onChanged: _setKataKunci,
+              ),
+              const SizedBox(height: 12),
+              _ChipStatus(
+                jumlah: jumlah,
+                statusTerpilih: _status,
+                onPilih: _setStatus,
+              ),
+              const SizedBox(height: 16),
+              if (semua.isEmpty)
+                const SectionCard(
+                  title: 'Belum ada data',
+                  child:
+                      Text('Klik "Tambah calon" untuk memasukkan data pertama.'),
+                )
+              else if (hasil.isEmpty)
+                SectionCard(
+                  title: 'Tidak ada yang cocok',
+                  child: Text(
+                    filterAktif(_kataKunci, _status)
+                        ? 'Tidak ada calon yang cocok dengan pencarian dan filter '
+                            'yang dipilih. Ubah kata kunci atau pilih status lain.'
+                        : 'Belum ada data calon.',
+                  ),
+                )
+              else
+                _DaftarCalon(
+                  daftar: hasil,
+                  onEdit: widget.onEdit,
+                  onDelete: widget.onDelete,
+                ),
+              const SizedBox(height: 10),
+              const InfoBanner(
+                text:
+                    'Nilai C1–C7 disimpan apa adanya ke Firestore. Angka di kanan '
+                    'adalah skor sementara dari nilai yang tersimpan; angka resmi '
+                    'ada di halaman Hasil Prioritas setelah proses Prioritas '
+                    'dijalankan.',
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Bilah cari untuk memfilter daftar calon.
+///
+/// Kata kunci langsung men-filter daftar setiap kali diketik, supaya
+/// pengguna tidak perlu menekan tombol apa pun.
+class _BilahPencarian extends StatelessWidget {
+  const _BilahPencarian({
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('candidate-search'),
+      controller: controller,
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        hintText: 'Cari nama, dusun, catatan, atau ID simulasi...',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: IconButton(
+          key: const Key('candidate-search-clear'),
+          tooltip: 'Hapus pencarian',
+          onPressed: () {
+            controller.clear();
+            onChanged('');
+          },
+          icon: const Icon(Icons.clear),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+    );
+  }
+}
+
+/// Chip filter status beserta jumlahnya.
+///
+/// Jumlah pada chip berasal dari daftar lengkap, bukan dari hasil
+/// penyaringan. Kalau ikut menyaring, angka pada chip ikut berubah setiap
+/// kali pengguna mengetik sehingga komposisi data aslinya tidak terlihat.
+class _ChipStatus extends StatelessWidget {
+  const _ChipStatus({
+    required this.jumlah,
+    required this.statusTerpilih,
+    required this.onPilih,
+  });
+
+  final Map<String, int> jumlah;
+  final String statusTerpilih;
+  final ValueChanged<String> onPilih;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilterChip(
+          key: const Key('chip-status-semua'),
+          label: Text('$statusSemua (${jumlah['total'] ?? 0})'),
+          selected: statusTerpilih == statusSemua,
+          onSelected: (_) => onPilih(statusSemua),
+        ),
+        for (final s in statusTersedia)
+          FilterChip(
+            key: Key('chip-status-$s'),
+            label: Text('$s (${jumlah[s] ?? 0})'),            selected: statusTerpilih == s,
+            onSelected: (terpilih) => onPilih(terpilih ? s : statusSemua),
+          ),
+      ],
+    );
+  }
+}
+
+/// Daftar calon dengan dua tata letak: satu kolom pada layar sempit dan
+/// dua kolom pada browser lebar.
+///
+/// Satu pohon widget, dua tata letak.
+class _DaftarCalon extends StatelessWidget {
+  const _DaftarCalon({
+    required this.daftar,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final List<CalonPenerima> daftar;
+  final ValueChanged<CalonPenerima> onEdit;
+  final ValueChanged<CalonPenerima> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _lebarDuaKolom) {
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisExtent: _tinggiKartu,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
             ),
+            itemCount: daftar.length,
+            itemBuilder: (context, i) => _kartu(daftar[i]),
+          );
+        }
+        return Column(
+          children: [
+            for (final calon in daftar)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _kartu(calon),
+              ),
           ],
         );
       },
+    );
+  }
+
+  Widget _kartu(CalonPenerima calon) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: AppColors.maroon.withValues(alpha: .08),
+          foregroundColor: AppColors.maroon,
+          child: const Icon(Icons.person_outline),
+        ),
+        title: Text(
+          calon.namaLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${calon.idSimulasi} · ${calon.dusun}'
+          '${calon.catatan.isEmpty ? '' : ' · ${calon.catatan}'}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        isThreeLine: calon.catatan.isNotEmpty,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              calon.skorOutOf100.toStringAsFixed(1),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.maroon,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Ubah',
+              onPressed: () => onEdit(calon),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              tooltip: 'Hapus',
+              onPressed: () => onDelete(calon),
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -4,7 +4,7 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Prototipe akademik BLT-DD Prioritas.">
+  <meta name="description" content="Prototipe akademik BLT-DD Prioritas - penentuan prioritas calon penerima BLT-DD.">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#7A1C2E">
   <title>BLT-DD Prioritas</title>
@@ -17,8 +17,35 @@
   <link rel="mask-icon" href="icons/Icon-maskable-512.png">
   <!-- Warna tema untuk ikon di layar utama Windows -->
   <meta name="msapplication-TileColor" content="#7A1C2E">
+  <style>
+    html, body { margin:0; padding:0; height:100%; background:#5E1522; }
+    /* Layar pemuatan muncul selagi Flutter belum siap menggambar. */
+    #memuat {
+      position:fixed; inset:0; z-index:10;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:16px; background:linear-gradient(160deg,#43131B 0%,#5E1522 55%,#7A1C2E 100%);
+      font-family:"Segoe UI",Arial,sans-serif; color:#F6E7D2;
+    }
+    #memuat img { width:132px; height:132px; }
+    #memuat p { margin:0; font-size:14px; letter-spacing:1.5px; opacity:.85; }
+    @media (prefers-reduced-motion: no-preference) {
+      #memuat img { animation: denyut 2.4s ease-in-out infinite; }
+      @keyframes denyut { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.04); opacity:.9; } }
+    }
+  </style>
 </head>
 <body>
+  <div id="memuat">
+    <img src="icons/lambang-desa-riam-berasap-jaya.png" alt="Lambang Desa Riam Berasap Jaya - BLT-DD Prioritas">
+    <p>MEMUAT BLT-DD PRIORITAS</p>
+  </div>
+  <script>
+    // Layar pemuatan hilang begitu bingkai pertama Flutter selesai digambar.
+    window.addEventListener('flutter-first-frame', function () {
+      var layar = document.getElementById('memuat');
+      if (layar && layar.parentNode) layar.parentNode.removeChild(layar);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

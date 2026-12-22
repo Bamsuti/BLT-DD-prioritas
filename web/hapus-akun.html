@@ -20,6 +20,16 @@
   nav.atas a { color:var(--primer); text-decoration:none; font-weight:600; font-size:.94rem; padding:4px 8px; }
   nav.atas a:hover { text-decoration:underline; }
   footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
+
+  /* Lambang Desa Riam Berasap Jaya pada halaman statis */
+  .lambang-blt-dd { display:block; }
+  .kop .bungkus { display:flex; align-items:center; gap:16px; }
+  .kop .bungkus .teks { flex:1 1 auto; min-width:0; }
+  .kop .lambang-blt-dd { width:74px; height:74px; flex:0 0 74px; }
+  main .lambang-blt-dd { width:96px; height:96px; margin:18px auto 6px; }
+  @media (max-width:520px) {
+    .kop .lambang-blt-dd { width:58px; height:58px; flex:0 0 58px; }
+  }
 </style>
 </head>
 <body>
@@ -33,6 +43,8 @@
 </nav>
 
 <main>
+  <img class="lambang-blt-dd" src="icons/lambang-desa-riam-berasap-jaya.png"
+       alt="Lambang Desa Riam Berasap Jaya - BLT-DD Prioritas" width="96" height="96">
   <h1>Permintaan Penghapusan Akun — BLT-DD Prioritas</h1>
 
   <div class="info">

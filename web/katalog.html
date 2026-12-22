@@ -48,6 +48,16 @@
   .status { padding:14px 16px; border-radius:10px; border:1px solid var(--garis); background:var(--kartu); color:var(--muted); }
   footer { margin-top:2em; font-size:.9rem; color:var(--muted); border-top:1px solid var(--garis); padding-top:16px; }
   code { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.88rem; background:var(--kartu); border:1px solid var(--garis); border-radius:6px; padding:1px 5px; }
+
+  /* Lambang Desa Riam Berasap Jaya pada halaman statis */
+  .lambang-blt-dd { display:block; }
+  .kop .bungkus { display:flex; align-items:center; gap:16px; }
+  .kop .bungkus .teks { flex:1 1 auto; min-width:0; }
+  .kop .lambang-blt-dd { width:74px; height:74px; flex:0 0 74px; }
+  main .lambang-blt-dd { width:96px; height:96px; margin:18px auto 6px; }
+  @media (max-width:520px) {
+    .kop .lambang-blt-dd { width:58px; height:58px; flex:0 0 58px; }
+  }
 </style>
 </head>
 <body>
@@ -61,8 +71,12 @@
 
 <header class="kop">
   <div class="bungkus">
-    <h1>Katalog Publik Penerima BLT-DD</h1>
-    <p>Daftar peringkat calon penerima bantuan desa yang sudah diproses memakai metode SAW.</p>
+    <img class="lambang-blt-dd" src="icons/lambang-desa-riam-berasap-jaya.png"
+         alt="Lambang Desa Riam Berasap Jaya - BLT-DD Prioritas" width="74" height="74">
+    <div class="teks">
+      <h1>Katalog Publik Penerima BLT-DD</h1>
+      <p>Daftar peringkat calon penerima bantuan desa yang sudah diproses memakai metode SAW.</p>
+    </div>
   </div>
 </header>
 

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/kriteria.dart';
-import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
 /// Halaman penilaian & prioritas.
@@ -20,6 +19,8 @@ class AssessmentPage extends StatelessWidget {
     required this.onEdit,
     required this.onProses,
     required this.onShowResults,
+    required this.onAjukanPersetujuan,
+    required this.sedangMengaju,
   });
 
   final Stream<List<CalonPenerima>> calonStream;
@@ -29,22 +30,18 @@ class AssessmentPage extends StatelessWidget {
   final VoidCallback onProses;
   final VoidCallback onShowResults;
 
+  /// Mengajukan persetujuan proses untuk satu calon yang nilainya lengkap.
+  final ValueChanged<CalonPenerima> onAjukanPersetujuan;
+
+  /// True saat sedang mengirim permintaan persetujuan.
+  final bool sedangMengaju;
+
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<CalonPenerima>>(
+    return PanelAliran<List<CalonPenerima>>(
       stream: calonStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return KeadaanKosong(
-            ikon: Icons.cloud_off_outlined,
-            pesan: pesanKesalahanFirestore(snapshot.error!),
-          );
-        }
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const MemuatData();
-        }
-        final daftar = snapshot.data ?? const <CalonPenerima>[];
+      builder: (context, data) {
+        final daftar = data ?? const <CalonPenerima>[];
         final belumLengkap = daftar.where((c) => !c.lengkap).length;
         return ListView(
           padding: const EdgeInsets.all(24),
@@ -152,39 +149,13 @@ class AssessmentPage extends StatelessWidget {
                     )
                   else
                     for (final calon in daftar)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              AppColors.maroon.withValues(alpha: .08),
-                          foregroundColor: AppColors.maroon,
-                          child: const Icon(Icons.person_outline),
-                        ),
-                        title: Text(
-                          '${calon.idSimulasi} — ${calon.namaLabel}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          calon.lengkap
-                              ? calon.dusun
-                              : '${calon.dusun} · nilai belum lengkap',
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              calon.skorOutOf100.toStringAsFixed(1),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.maroon,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            OutlinedButton(
-                              onPressed: () => onEdit(calon),
-                              child: const Text('Isi nilai'),
-                            ),
-                          ],
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _BarisCalon(
+                          calon: calon,
+                          sedangMengaju: sedangMengaju,
+                          onEdit: () => onEdit(calon),
+                          onAjukan: () => onAjukanPersetujuan(calon),
                         ),
                       ),
                   const SizedBox(height: 16),
@@ -245,6 +216,88 @@ class AssessmentPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Satu baris daftar calon pada halaman penilaian.
+///
+/// Baris ini sengaja bukan `ListTile`. pada layar ponsel 390
+/// piksel, dua tombol di bagian kanan membuat baris melebihi lebar dan
+/// Flutter menampilkan peringatan "Trailing widget consumes the entire tile
+/// width". Dengan menaruh tombol pada baris sendiri di bawah nama, isi
+/// baris otomatis turun ke bawah saat ruang tidak cukup.
+class _BarisCalon extends StatelessWidget {
+  const _BarisCalon({
+    required this.calon,
+    required this.sedangMengaju,
+    required this.onEdit,
+    required this.onAjukan,
+  });
+
+  final CalonPenerima calon;
+  final bool sedangMengaju;
+  final VoidCallback onEdit;
+  final VoidCallback onAjukan;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: AppColors.maroon.withValues(alpha: .08),
+              foregroundColor: AppColors.maroon,
+              child: const Icon(Icons.person_outline),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${calon.idSimulasi} — ${calon.namaLabel}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    calon.lengkap
+                        ? calon.dusun
+                        : '${calon.dusun} · nilai belum lengkap',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              calon.skorOutOf100.toStringAsFixed(1),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.maroon,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            OutlinedButton(
+              onPressed: onEdit,
+              child: const Text('Isi nilai'),
+            ),
+            if (calon.lengkap)
+              OutlinedButton.icon(
+                key: Key('ajukan-${calon.idSimulasi}'),
+                onPressed: sedangMengaju ? null : onAjukan,
+                icon: const Icon(Icons.send_outlined, size: 18),
+                label: const Text('Ajukan'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

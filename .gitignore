@@ -23,6 +23,9 @@ android/app/release/
 .env.*
 *.jks
 *.keystore
+# Node.js
+node_modules/
+
 # OS
 .DS_Store
 Thumbs.db

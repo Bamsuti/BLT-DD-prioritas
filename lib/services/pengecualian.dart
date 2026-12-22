@@ -27,3 +27,15 @@ class OperasiDitolakException implements Exception {
   @override
   String toString() => pesan;
 }
+
+/// Koneksi ke layanan di server sedang tidak tersedia.
+///
+/// Muncul pada dua keadaan: koneksi pengguna benar-benar putus, atau test
+/// sengaja menyimulasikan kondisi offline (Minggu 14). Pesannya disimpan di
+/// dalam kelas supaya setiap halaman menampilkan kalimat yang sama.
+class KoneksiGagalException implements Exception {
+  const KoneksiGagalException(this.pesan);
+  final String pesan;
+  @override
+  String toString() => pesan;
+}

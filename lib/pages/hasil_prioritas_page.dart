@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
-import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/utils/tautan_web.dart';
 import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
@@ -20,20 +19,10 @@ class ResultsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<HasilPrioritas?>(
+    return PanelAliran<HasilPrioritas?>(
       stream: hasilStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return KeadaanKosong(
-            ikon: Icons.cloud_off_outlined,
-            pesan: pesanKesalahanFirestore(snapshot.error!),
-          );
-        }
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const MemuatData();
-        }
-        final hasil = snapshot.data;
+      builder: (context, data) {
+        final hasil = data;
         if (hasil == null) {
           return const KeadaanKosong(
             ikon: Icons.leaderboard_outlined,

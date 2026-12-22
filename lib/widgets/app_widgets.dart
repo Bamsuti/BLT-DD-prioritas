@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import 'package:blt_dd_prioritas/core/theme.dart';
+import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 
 /// Kartu ringkasan yang dipakai di Beranda.
 class SummaryCard extends StatelessWidget {
@@ -147,47 +147,6 @@ class InfoBanner extends StatelessWidget {
   }
 }
 
-/// Chip penanda mode data (demo atau Firebase).
-class ModeChip extends StatelessWidget {
-  const ModeChip({super.key, required this.firebaseReady});
-
-  final bool firebaseReady;
-
-  /// Penanda mode hanya ditampilkan pada build pengembangan.
-  ///
-  /// Build rilis (web di Firebase Hosting dan Android untuk Play Store)
-  /// menyembunyikannya supaya tampilan aplikasi bersih dan layak dipublikasikan.
-  /// Dokumentasi dan tangkapan layar tetap bisa memunculkannya lewat
-  /// `--dart-define=TAMPILKAN_PENANDA_MODE=true`.
-  static bool get tampilkan =>
-      kDebugMode ||
-      const bool.fromEnvironment('TAMPILKAN_PENANDA_MODE') ||
-      const bool.fromEnvironment('SCREENSHOT_MODE');
-
-  @override
-  Widget build(BuildContext context) {
-    if (!tampilkan) return const SizedBox.shrink();
-
-    return Tooltip(
-      message: firebaseReady
-          ? 'Aplikasi terhubung ke Firebase Authentication dan Cloud Firestore'
-          : 'Mode demo: data disimpan di memori dan hilang saat aplikasi dimuat ulang',
-      child: Chip(
-        visualDensity: VisualDensity.compact,
-        avatar: Icon(
-          firebaseReady ? Icons.cloud_done_outlined : Icons.science_outlined,
-          size: 16,
-          color: firebaseReady ? AppColors.success : AppColors.warning,
-        ),
-        label: Text(
-          firebaseReady ? 'Firebase' : 'Mode demo',
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-}
-
 /// Keadaan kosong atau galat yang konsisten di semua halaman.
 ///
 /// Tiga keadaan StreamBuilder selalu ditangani: memuat, galat, dan kosong.
@@ -291,6 +250,77 @@ class CalonRankTile extends StatelessWidget {
                     color: AppColors.maroon,
                   ),
                 )),
+    );
+  }
+}
+
+/// Panel yang membaca satu stream dan menyediakan pemulihan saat gagal.
+///
+/// Pola ini dipakai di semua halaman yang bergantung pada Firestore:
+///
+/// 1. `ValueKey(_percobaan)` memaksa `StreamBuilder` membuka langganan baru
+///    setiap kali [_percobaan] bertambah. Tanpa kunci itu, stream yang sudah
+///    berstatus galat akan terus mengembalikan keadaan galat yang sama
+///    walau jaringan sudah pulih.
+/// 2. Saat galat, pengguna mendapat tombol "Coba Lagi" alih-alih layar
+///    kosong. Layar kosong membuat pengguna mengira datanya hilang.
+///
+/// Abstraksi ini lahir dari hasil audit Minggu 14: tiga halaman berbeda
+/// menulis ulang pola yang sama, dan salah satunya lupa memasang tombol
+/// pemulihan.
+class PanelAliran<T> extends StatefulWidget {
+  const PanelAliran({
+    super.key,
+    required this.stream,
+    required this.builder,
+    this.pesanGalat,
+  });
+
+  final Stream<T> stream;
+
+  /// Membangun isi saat data sudah diterima.
+  ///
+  /// Data boleh null karena beberapa stream memang bernilai kosong sebagai
+  /// keadaan normal, bukan sebagai galat.
+  final Widget Function(BuildContext context, T? data) builder;
+
+  /// Pesan khusus saat galat. Bila kosong, pesan umum dari
+  /// [pesanKesalahanFirestore] yang dipakai.
+  final String? pesanGalat;
+
+  @override
+  State<PanelAliran<T>> createState() => _PanelAliranState<T>();
+}
+
+class _PanelAliranState<T> extends State<PanelAliran<T>> {
+  /// Nomor percobaan pemuatan. Setiap kali tombol "Coba Lagi" ditekan,
+  /// angka ini bertambah dan `StreamBuilder` membuka langganan baru.
+  int _percobaan = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<T>(
+      key: ValueKey(_percobaan),
+      stream: widget.stream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return KeadaanKosong(
+            ikon: Icons.cloud_off_outlined,
+            pesan: widget.pesanGalat ?? pesanKesalahanFirestore(snapshot.error!),
+            aksi: OutlinedButton.icon(
+              key: const Key('coba-lagi'),
+              onPressed: () => setState(() => _percobaan++),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba Lagi'),
+            ),
+          );
+        }
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const MemuatData();
+        }
+        return widget.builder(context, snapshot.data);
+      },
     );
   }
 }

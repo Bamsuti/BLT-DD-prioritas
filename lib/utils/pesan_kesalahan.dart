@@ -12,10 +12,17 @@ String pesanKesalahanAuth(String code) {
     case 'wrong-password':
     case 'user-not-found':
       return 'Email atau kata sandi tidak sesuai.';
+    // Ditembakkan AppBackend.signIn ketika email sudah terdaftar tetapi
+    // kata sandinya yang keliru. Pesan eksplisit ini jauh lebih membantu
+    // daripada "Email sudah terdaftar. Silakan masuk." karena pengguna
+    // sudah berada di halaman masuk dan tidak bisa mendaftar ulang.
+    case 'akun-terdaftar-sandi-salah':
+      return 'Email ini sudah terdaftar, tetapi kata sandi tidak sesuai. '
+          'Coba lagi atau gunakan "Lupa kata sandi?".';
     case 'invalid-email':
       return 'Format email tidak valid.';
     case 'email-already-in-use':
-      return 'Email sudah terdaftar. Silakan masuk.';
+      return 'Email sudah terdaftar. Silakan masuk dengan kata sandi Anda.';
     case 'weak-password':
       return 'Kata sandi terlalu lemah, minimal 6 karakter.';
     case 'user-disabled':
@@ -43,6 +50,7 @@ String pesanKesalahanFirestore(Object e) {
   if (e is DataGandaException) return e.pesan;
   if (e is ProsesPrioritasException) return e.pesan;
   if (e is OperasiDitolakException) return e.pesan;
+  if (e is KoneksiGagalException) return e.pesan;
   if (e is FirebaseException) {
     switch (e.code) {
       case 'permission-denied':

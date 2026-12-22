@@ -2,6 +2,7 @@ import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
 import 'package:blt_dd_prioritas/models/katalog_publik.dart';
 import 'package:blt_dd_prioritas/models/pengguna.dart';
+import 'package:blt_dd_prioritas/models/permintaan_persetujuan.dart';
 
 /// Kontrak akses data BLT-DD Prioritas.
 ///
@@ -16,6 +17,7 @@ abstract class LayananData {
     required String uid,
     required String email,
     String? namaLengkap,
+    String? peran,
   });
 
   /// Mengisi lima calon simulasi (SIM-001..SIM-005) bila collection kosong.
@@ -55,6 +57,65 @@ abstract class LayananData {
   /// Katalog adalah bagian yang boleh dibaca tanpa masuk, jadi halaman
   /// katalog publik memakai data yang sama dengan halaman Hasil Prioritas.
   Stream<KatalogPublik?> streamKatalogTerbaru();
+
+  // ------------------------------------------------- Persetujuan (Minggu 15)
+
+  /// Daftar seluruh permintaan persetujuan, terbaru lebih dulu.
+  ///
+  /// Pemohon memakai alur ini untuk memantau status pengajuannya, sedangkan
+  /// admin memakainya untuk meninjau.
+  Stream<List<PermintaanPersetujuan>> streamPermintaanPersetujuan();
+
+  /// Mengirim satu permintaan agar admin menyetujui calon agar diproses.
+  ///
+  /// Hanya pemohon (atau admin) yang boleh mengirim. Melempar
+  /// [OperasiDitolakException] bila pemohon sudah punya permintaan aktif
+  /// untuk calon yang sama, supaya tidak ada pengajuan ganda.
+  Future<void> kirimPermintaanPersetujuan({
+    required CalonPenerima calon,
+    required String uid,
+    required String namaPengusul,
+  });
+
+  /// Menyetujui satu permintaan.
+  ///
+  /// Wajib admin. [alasan] minimal lima karakter. Melempar
+  /// [OperasiDitolakException] bila pemanggil bukan admin atau alasan kosong.
+  Future<void> setujuiPermintaan({
+    required String idPermintaan,
+    required String alasan,
+    required String uid,
+    required String nama,
+  });
+
+  /// Menolak satu permintaan.
+  ///
+  /// Sama seperti [setujuiPermintaan], wajib admin dan alasan minimal lima
+  /// karakter.
+  Future<void> tolakPermintaan({
+    required String idPermintaan,
+    required String alasan,
+    required String uid,
+    required String nama,
+  });
+
+  // --------------------------------------------------- Peran (Minggu 15)
+
+  /// Daftar seluruh pengguna beserta perannya.
+  ///
+  /// Hanya admin yang boleh mengubah peran. Daftar ini juga dipakai admin
+  /// untuk menaikkan pengguna menjadi admin desa.
+  Stream<List<Pengguna>> streamDaftarPengguna();
+
+  /// Mengubah peran seorang pengguna.
+  ///
+  /// Wajib admin. Melempar [OperasiDitolakException] bila pemanggil bukan
+  /// admin atau nilai peran tidak dikenal.
+  Future<void> ubahPeranPengguna({
+    required String uid,
+    required String peran,
+    required String uidAdmin,
+  });
 
   /// Menutup semua langganan. Dipanggil saat keluar atau pada tearDown test.
   Future<void> dispose();

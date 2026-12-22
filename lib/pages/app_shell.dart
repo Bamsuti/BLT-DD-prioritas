@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -5,15 +7,21 @@ import 'package:blt_dd_prioritas/core/theme.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
 import 'package:blt_dd_prioritas/models/pengguna.dart';
+import 'package:blt_dd_prioritas/models/peran.dart';
+import 'package:blt_dd_prioritas/models/permintaan_persetujuan.dart';
 import 'package:blt_dd_prioritas/pages/beranda_page.dart';
+import 'package:blt_dd_prioritas/pages/dashboard_bisnis_page.dart';
 import 'package:blt_dd_prioritas/pages/data_calon_page.dart';
+import 'package:blt_dd_prioritas/pages/gerbang_peran.dart';
 import 'package:blt_dd_prioritas/pages/hasil_prioritas_page.dart';
+import 'package:blt_dd_prioritas/pages/kelola_peran_page.dart';
+import 'package:blt_dd_prioritas/pages/persetujuan_page.dart';
 import 'package:blt_dd_prioritas/pages/penilaian_page.dart';
 import 'package:blt_dd_prioritas/services/app_backend.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
+import 'package:blt_dd_prioritas/utils/filter_calon.dart';
 import 'package:blt_dd_prioritas/utils/pesan_kesalahan.dart';
 import 'package:blt_dd_prioritas/utils/tautan_web.dart';
-import 'package:blt_dd_prioritas/widgets/app_widgets.dart';
 
 /// Kerangka aplikasi setelah login.
 ///
@@ -54,7 +62,34 @@ class _AppShellState extends State<AppShell> {
   late final Stream<HasilPrioritas?> _hasilStream =
       _layanan.streamHasilTerbaru();
 
+  /// Stream permintaan persetujuan. Hanya dibuat bila admin, sehingga
+  /// pemohon tidak pernah memicu bacaan ke collection `permintaan_persetujuan`.
+  late final Stream<List<PermintaanPersetujuan>> _permintaanStream =
+      _layanan.streamPermintaanPersetujuan();
+
+  /// Stream daftar pengguna. Sama seperti di atas, hanya dibuat bila admin.
+  late final Stream<List<Pengguna>> _daftarPenggunaStream =
+      _layanan.streamDaftarPengguna();
+
+  /// ID calon yang sudah masuk snapshot hasil terakhir.
+  ///
+  /// Dipakai untuk menghitung status "Sudah Jadi Prioritas" pada halaman
+  /// Data Calon. Nilainya diambil dari stream hasil yang sama, sehingga tidak
+  /// ada langganan tambahan untuk data yang sebenarnya sudah ada di tangan.
+  Set<String> _idSudahDiproses = const {};
+  StreamSubscription<HasilPrioritas?>? _langgananHasil;
+  StreamSubscription<Pengguna?>? _langgananPengguna;
+
   bool _sedangProses = false;
+
+  /// True saat sedang mengirim permintaan persetujuan ke admin.
+  bool _sedangMengaju = false;
+
+  /// Peran pengguna yang sedang masuk. Null selama profil belum termuat.
+  String? _peran;
+
+  /// Nama lengkap pengguna untuk jejak audit pada permintaan persetujuan.
+  String _namaPengguna = '';
 
   static const _titles = [
     'Beranda',
@@ -72,13 +107,52 @@ class _AppShellState extends State<AppShell> {
 
   static const _shortLabels = ['Beranda', 'Data Calon', 'Penilaian', 'Hasil'];
 
+  /// Judul halaman khusus Admin Desa (Minggu 15).
+  static const _titlesAdmin = [
+    'Dashboard Bisnis',
+    'Persetujuan Pengajuan',
+    'Kelola Peran Pengguna',
+  ];
+
+  static const _iconsAdmin = [
+    Icons.insights_outlined,
+    Icons.how_to_reg_outlined,
+    Icons.manage_accounts_outlined,
+  ];
+
+  static const _shortLabelsAdmin = ['Bisnis', 'Persetujuan', 'Peran'];
+
   @override
   void initState() {
     super.initState();
     _siapkanDataAwal();
+    _langgananPengguna = _penggunaStream.listen((pengguna) {
+      if (!mounted) return;
+      final peranBaru = pengguna?.role;
+      final namaBaru = pengguna?.namaLengkap ?? '';
+      if (peranBaru == _peran && namaBaru == _namaPengguna) return;
+      setState(() {
+        _peran = peranBaru;
+        _namaPengguna = namaBaru;
+      });
+    });
+    _langgananHasil = _hasilStream.listen((hasil) {
+      final baru = idTersusunDalamHasil(
+        hasil?.peringkat.map((item) => item.idSimulasi) ?? const <String>[],
+      );
+      if (!mounted || baru.length == _idSudahDiproses.length) return;
+      setState(() => _idSudahDiproses = baru);
+    });
     if (widget.openCandidateDialog) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _bukaForm());
     }
+  }
+
+  @override
+  void dispose() {
+    _langgananHasil?.cancel();
+    _langgananPengguna?.cancel();
+    super.dispose();
   }
 
   /// Mengisi lima calon simulasi sekali bila collection masih kosong.
@@ -167,6 +241,33 @@ class _AppShellState extends State<AppShell> {
       _pesan(pesanKesalahanFirestore(error));
     } finally {
       if (mounted) setState(() => _sedangProses = false);
+    }
+  }
+
+  /// Mengirim permintaan persetujuan untuk satu calon ke Admin Desa.
+  ///
+  /// Pemohon yang menekan tombol "Ajukan" pada halaman Penilaian. Galat dari
+  /// lapisan layanan ditampilkan apa adanya, misalnya saat calon sudah punya
+  /// permintaan yang masih menunggu.
+  Future<void> _ajukanPersetujuan(CalonPenerima calon) async {
+    if (_sedangMengaju) return;
+    setState(() => _sedangMengaju = true);
+    try {
+      await _layanan.kirimPermintaanPersetujuan(
+        calon: calon,
+        uid: _uid,
+        namaPengusul: _namaPengguna.isEmpty ? 'Pemohon' : _namaPengguna,
+      );
+      if (!mounted) return;
+      _pesan(
+        'Permintaan ${calon.idSimulasi} sudah dikirim ke Admin Desa untuk '
+        'ditinjau.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _pesan(pesanKesalahanFirestore(error));
+    } finally {
+      if (mounted) setState(() => _sedangMengaju = false);
     }
   }
 
@@ -286,7 +387,12 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
+    final admin = Peran.adalahAdmin(_peran);
+    final titles = [..._titles, if (admin) ..._titlesAdmin];
+    final icons = [..._icons, if (admin) ..._iconsAdmin];
+    final shortLabels = [..._shortLabels, if (admin) ..._shortLabelsAdmin];
+
+    final pages = <Widget>[
       DashboardPage(
         penggunaStream: _penggunaStream,
         calonStream: _calonStream,
@@ -295,6 +401,7 @@ class _AppShellState extends State<AppShell> {
       ),
       CandidatesPage(
         calonStream: _calonStream,
+        idSudahDiproses: _idSudahDiproses,
         onAdd: () => _bukaForm(),
         onEdit: (calon) => _bukaForm(existing: calon),
         onDelete: _hapus,
@@ -302,24 +409,60 @@ class _AppShellState extends State<AppShell> {
       AssessmentPage(
         calonStream: _calonStream,
         sedangProses: _sedangProses,
+        sedangMengaju: _sedangMengaju,
         onAdd: () => _bukaForm(),
         onEdit: (calon) => _bukaForm(existing: calon),
         onProses: _prosesPrioritas,
         onShowResults: () => setState(() => _selected = 3),
+        onAjukanPersetujuan: _ajukanPersetujuan,
       ),
       ResultsPage(hasilStream: _hasilStream),
+      // Tiga halaman di bawah hanya dibangun bila pengguna adalah admin.
+      // IndexedStack membangun seluruh anaknya sekaligus, jadi halaman admin
+      // yang ikut dibangun untuk pemohon akan memicu bacaan yang ditolak
+      // Security Rules dan membuat layar menampilkan galat.
+      if (admin) ...[
+        GerbangPeran.admin(
+          penggunaStream: _penggunaStream,
+          anak: DashboardBisnisPage(
+            calonStream: _calonStream,
+            permintaanStream: _permintaanStream,
+            hasilStream: _hasilStream,
+          ),
+        ),
+        GerbangPeran.admin(
+          penggunaStream: _penggunaStream,
+          anak: PersetujuanPage(
+            permintaanStream: _permintaanStream,
+            layanan: _layanan,
+            uid: _uid,
+            nama: _namaPengguna.isEmpty ? 'Admin Desa' : _namaPengguna,
+          ),
+        ),
+        GerbangPeran.admin(
+          penggunaStream: _penggunaStream,
+          anak: KelolaPeranPage(
+            penggunaStream: _daftarPenggunaStream,
+            layanan: _layanan,
+            uidAdmin: _uid,
+          ),
+        ),
+      ],
     ];
+
+    // Rujukan halaman yang aktif dibatasi agar tidak keluar dari daftar
+    // ketika peran berubah (admin yang turun jadi pemohon).
+    final selected = _selected.clamp(0, pages.length - 1);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _titles[_selected],
+          titles[_selected.clamp(0, titles.length - 1)],
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
-          ModeChip(firebaseReady: AppBackend.firebaseReady),
           PopupMenuButton<String>(
             key: const Key('app-menu'),
             tooltip: 'Menu',
@@ -370,37 +513,37 @@ class _AppShellState extends State<AppShell> {
             return Row(
               children: [
                 NavigationRail(
-                  selectedIndex: _selected,
+                  selectedIndex: selected,
                   onDestinationSelected: (index) =>
                       setState(() => _selected = index),
                   labelType: NavigationRailLabelType.all,
                   backgroundColor: Colors.white,
                   indicatorColor: const Color(0xFFF6E4E8),
                   destinations: [
-                    for (var index = 0; index < _titles.length; index++)
+                    for (var index = 0; index < titles.length; index++)
                       NavigationRailDestination(
-                        icon: Icon(_icons[index]),
-                        label: Text(_titles[index]),
+                        icon: Icon(icons[index]),
+                        label: Text(titles[index]),
                       ),
                   ],
                 ),
                 const VerticalDivider(width: 1, color: AppColors.border),
-                Expanded(child: IndexedStack(index: _selected, children: pages)),
+                Expanded(child: IndexedStack(index: selected, children: pages)),
               ],
             );
           }
           return Column(
             children: [
-              Expanded(child: IndexedStack(index: _selected, children: pages)),
+              Expanded(child: IndexedStack(index: selected, children: pages)),
               NavigationBar(
-                selectedIndex: _selected,
+                selectedIndex: selected,
                 onDestinationSelected: (index) =>
                     setState(() => _selected = index),
                 destinations: [
-                  for (var index = 0; index < _titles.length; index++)
+                  for (var index = 0; index < titles.length; index++)
                     NavigationDestination(
-                      icon: Icon(_icons[index]),
-                      label: _shortLabels[index],
+                      icon: Icon(icons[index]),
+                      label: shortLabels[index],
                     ),
                 ],
               ),

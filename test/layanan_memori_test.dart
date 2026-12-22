@@ -4,6 +4,7 @@ import 'package:blt_dd_prioritas/data/data_simulasi.dart';
 import 'package:blt_dd_prioritas/models/calon_penerima.dart';
 import 'package:blt_dd_prioritas/models/hasil_prioritas.dart';
 import 'package:blt_dd_prioritas/models/kriteria.dart';
+import 'package:blt_dd_prioritas/models/peran.dart';
 import 'package:blt_dd_prioritas/services/layanan_memori.dart';
 import 'package:blt_dd_prioritas/services/pengecualian.dart';
 
@@ -344,7 +345,29 @@ void main() {
       );
       final pengguna = await layanan.streamPengguna('uid-1').first;
       expect(pengguna!.namaLengkap, 'Nabhan');
-      expect(pengguna.role, 'petugas');
+      // Peran default adalah pemohon. Nilai lama 'petugas' dinormalisasi
+      // menjadi 'pemohon' supaya perbandingan peran konsisten.
+      expect(pengguna.role, Peran.pemohon);
+    });
+
+    test('peran admin yang sudah ditetapkan tidak ditimpa saat login lagi',
+        () async {
+      final layanan = LayananMemori(calonAwal: []);
+      await layanan.simpanPenggunaSaatLogin(
+        uid: 'uid-admin',
+        email: 'admin@desa.id',
+        namaLengkap: 'Kepala Desa',
+        peran: Peran.admin,
+      );
+      await layanan.simpanPenggunaSaatLogin(
+        uid: 'uid-admin',
+        email: 'admin@desa.id',
+        namaLengkap: 'Nama Lain',
+        peran: Peran.pemohon,
+      );
+      final pengguna = await layanan.streamPengguna('uid-admin').first;
+      expect(pengguna!.role, Peran.admin);
+      expect(pengguna.isAdmin, isTrue);
     });
 
     test('hapus profil pengguna menghapus profil saja, data calon tetap ada',

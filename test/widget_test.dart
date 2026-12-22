@@ -40,16 +40,33 @@ Future<void> gulirKe(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+/// Menggulir [target] ke area pandang lalu mengetuknya.
+///
+/// Halaman Data Calon memuat bilah cari, chip status, dan ringkasan sebelum
+/// daftarnya, sehingga tombol "Ubah"/"Hapus" pada baris pertama bisa berada
+/// tepat di bawah area pandang pada layar kecil. [ensureVisible] membuat
+/// tombol digulir ke atas sampai benar-benar bisa diketuk.
+Future<void> ketukDiLayar(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(AppBackend.resetForTest);
 
   group('Login', () {
-    testWidgets('menampilkan judul, tombol masuk, dan chip mode demo',
+    testWidgets('menampilkan judul, tombol masuk, dan tombol bantuan',
         (tester) async {
       await tester.pumpWidget(const BLTDDApp());
       expect(find.text('BLT-DD Prioritas'), findsOneWidget);
       expect(find.text('Masuk'), findsOneWidget);
-      expect(find.text('Mode demo'), findsOneWidget);
+      // Indikator "Mode demo" sengaja dihapus pada Minggu 14 agar pengguna
+      // tidak salah paham terhadap status koneksi aplikasi.
+      expect(find.text('Mode demo'), findsNothing);
+      expect(find.byKey(const Key('login-fill-demo')), findsOneWidget);
+      expect(find.byKey(const Key('login-forgot')), findsOneWidget);
     });
 
     testWidgets('menolak email dan kata sandi kosong', (tester) async {
@@ -93,6 +110,31 @@ void main() {
       expect(AppBackend.hasSession, isTrue);
     });
 
+    testWidgets('tombol Isi akun demo mengisi kolom masuk', (tester) async {
+      await tester.pumpWidget(const BLTDDApp());
+
+      // Awalnya kolom kosong.
+      expect(
+        tester.widget<TextFormField>(find.byKey(const Key('login-email'))).controller!.text,
+        isEmpty,
+      );
+
+      await tester.tap(find.byKey(const Key('login-fill-demo')));
+      await tester.pumpAndSettle();
+
+      final email = tester
+          .widget<TextFormField>(find.byKey(const Key('login-email')))
+          .controller!
+          .text;
+      final sandi = tester
+          .widget<TextFormField>(find.byKey(const Key('login-password')))
+          .controller!
+          .text;
+      expect(email, AppBackend.demoEmail);
+      expect(sandi, AppBackend.demoPassword);
+      expect(sandi.length, greaterThanOrEqualTo(6));
+    });
+
     testWidgets('menolak kata sandi salah untuk akun demo', (tester) async {
       await tester.pumpWidget(const BLTDDApp());
       await tester.enterText(
@@ -100,11 +142,55 @@ void main() {
       await tester.enterText(find.byKey(const Key('login-password')), 'salah123');
       await tester.tap(find.byKey(const Key('login-submit')));
       await tester.pumpAndSettle();
-      expect(find.text('Email atau kata sandi tidak sesuai.'), findsOneWidget);
+      expect(
+        find.textContaining('sudah terdaftar, tetapi kata sandi tidak sesuai'),
+        findsOneWidget,
+      );
       expect(AppBackend.hasSession, isFalse);
     });
 
-    testWidgets('lupa kata sandi membuka dialog dan menjelaskan mode demo',
+    // Regresi untuk keluhan nyata: pengguna mengetik kata sandi keliru pada
+    // email yang sudah terdaftar dan melihat "Email sudah terdaftar.
+    // Silakan masuk." despite sudah berada di halaman masuk. Pesan itu
+    // membuat pengguna bingung karena tidak ada jalan keluar dari situ.
+    testWidgets(
+        'email terdaftar dengan kata sandi keliru memberi jalan keluar',
+        (tester) async {
+      await tester.pumpWidget(const BLTDDApp());
+      const surel = 'petugas-terdaftar@desa.id';
+
+      // Percobaan pertama: email baru, akun dibuat otomatis.
+      await tester.enterText(
+          find.byKey(const Key('login-email')), surel);
+      await tester.enterText(
+          find.byKey(const Key('login-password')), 'sandi_benar_123');
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await tester.pumpAndSettle();
+      expect(AppBackend.hasSession, isTrue);
+
+      // Keluar supaya bisa menguji masuk ulang dengan kata sandi keliru.
+      await tester.tap(find.byTooltip('Keluar'));
+      await tester.pumpAndSettle();
+
+      // Percobaan kedua: email sama, kata sandi salah.
+      await tester.enterText(
+          find.byKey(const Key('login-email')), surel);
+      await tester.enterText(
+          find.byKey(const Key('login-password')), 'sandi_salah_456');
+      await tester.ensureVisible(find.byKey(const Key('login-submit')));
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await tester.pumpAndSettle();
+
+      expect(AppBackend.hasSession, isFalse);
+      final pesan = find.textContaining('kata sandi tidak sesuai');
+      expect(pesan, findsOneWidget);
+      // Pesan harus menawarkan pemulihan, bukan sekadar menolak.
+      expect(find.textContaining('Lupa kata sandi?'), findsWidgets);
+      // Dan tidak boleh lagi menampilkan pesan lama yang menyesatkan.
+      expect(find.text('Email sudah terdaftar. Silakan masuk.'), findsNothing);
+    });
+
+    testWidgets('lupa kata sandi membuka dialog dan menjelaskan batas layanan',
         (tester) async {
       await tester.pumpWidget(const BLTDDApp());
       await tester.enterText(
@@ -118,7 +204,7 @@ void main() {
       await tester.tap(find.byKey(const Key('reset-submit')));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Mode demo tidak dapat mengirim email'),
+        find.textContaining('Belum terhubung ke Firebase'),
         findsOneWidget,
       );
     });
@@ -223,7 +309,10 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('login-submit')));
       await tester.tap(find.byKey(const Key('login-submit')));
       await tester.pumpAndSettle();
-      expect(find.text('Email sudah terdaftar. Silakan masuk.'), findsOneWidget);
+      expect(
+        find.text('Email sudah terdaftar. Silakan masuk dengan kata sandi Anda.'),
+        findsOneWidget,
+      );
       expect(AppBackend.hasSession, isFalse);
     });
 
@@ -368,8 +457,8 @@ void main() {
       );
       expect(find.text('Calon Simulasi F'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Ubah').first);
-      await tester.pumpAndSettle();
+      await ketukDiLayar(tester, find.byTooltip('Ubah').first);
+
       await tester.enterText(
           find.byKey(const Key('candidate-name')), 'Calon Simulasi A Revisi');
       await tester.tap(find.byKey(const Key('candidate-save')));
@@ -381,8 +470,7 @@ void main() {
     testWidgets('ID simulasi terkunci saat mengubah data', (tester) async {
       await loginAsDemo(tester);
       await bukaDataCalon(tester);
-      await tester.tap(find.byTooltip('Ubah').first);
-      await tester.pumpAndSettle();
+      await ketukDiLayar(tester, find.byTooltip('Ubah').first);
 
       final field = tester.widget<TextField>(
         find.descendant(
@@ -397,22 +485,19 @@ void main() {
       await loginAsDemo(tester);
       await bukaDataCalon(tester);
 
-      await tester.tap(find.byTooltip('Hapus').first);
-      await tester.pumpAndSettle();
+      await ketukDiLayar(tester, find.byTooltip('Hapus').first);
       expect(find.text('Hapus data calon?'), findsOneWidget);
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(find.textContaining('SIM-001'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Hapus').first);
-      await tester.pumpAndSettle();
+      await ketukDiLayar(tester, find.byTooltip('Hapus').first);
       await tester.tap(find.byKey(const Key('confirm-delete')));
       await tester.pumpAndSettle();
       expect(find.textContaining('SIM-001'), findsNothing);
 
       for (var i = 0; i < 4; i++) {
-        await tester.tap(find.byTooltip('Hapus').first);
-        await tester.pumpAndSettle();
+        await ketukDiLayar(tester, find.byTooltip('Hapus').first);
         await tester.tap(find.byKey(const Key('confirm-delete')));
         await tester.pumpAndSettle();
       }
@@ -428,8 +513,7 @@ void main() {
       await bukaDataCalon(tester);
       expect(find.text('77.0'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Ubah').first);
-      await tester.pumpAndSettle();
+      await ketukDiLayar(tester, find.byTooltip('Ubah').first);
       final c1 = find.byKey(const Key('candidate-score-C1'));
       await tester.ensureVisible(c1);
       await tester.pumpAndSettle();

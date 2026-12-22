@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:blt_dd_prioritas/config/firebase_config.dart';
+import 'package:blt_dd_prioritas/models/peran.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
 import 'package:blt_dd_prioritas/services/layanan_firestore.dart';
 import 'package:blt_dd_prioritas/services/layanan_memori.dart';
@@ -23,11 +24,20 @@ class AppBackend {
   static const demoEmail = 'petugas@desa.id';
   static const demoPassword = 'demo123';
 
+  /// Akun demo admin desa.
+  ///
+  /// Dipakai untuk menunjukkan alur persetujuan tanpa harus menyiapkan
+  /// akun Firebase. Password-nya sengaja sederhana karena akun ini hanya
+  /// hidup di memori perangkat.
+  static const adminDemoEmail = 'admin@desa.id';
+  static const adminDemoPassword = 'admin123';
+
   static bool _firebaseReady = false;
   static LayananData _layanan = LayananMemori();
 
   static final Map<String, String> _akunDemo = {
     demoEmail: demoPassword,
+    adminDemoEmail: adminDemoPassword,
   };
 
   static final _sesi = StreamController<bool>.broadcast();
@@ -104,17 +114,45 @@ class AppBackend {
       } on FirebaseAuthException catch (error) {
         if (error.code == 'user-not-found' ||
             error.code == 'invalid-credential') {
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
-            email: surel,
-            password: password,
-          );
-          akunBaru = true;
+          // Firebase memakai "email enumeration protection": kode
+          // 'invalid-credential' dipakai untuk dua keadaan berbeda, yaitu
+          // email belum terdaftar dan kata sandi salah. Keduanya sengaja
+          // disamarkan supaya orang tidak bisa menebak email yang terdaftar.
+          //
+          // Karena itu email yang diketik tidak bisa diperiksa langsung.
+          // Satu-satunya cara membedakan keduanya adalah mencoba membuat
+          // akun: bila berhasil, berarti email memang belum terdaftar.
+          try {
+            await FirebaseAuth.instance.createUserWithEmailAndPassword(
+              email: surel,
+              password: password,
+            );
+            akunBaru = true;
+          } on FirebaseAuthException catch (buatGagal) {
+            if (buatGagal.code == 'email-already-in-use') {
+              // Akunnya sudah ada. Jadi penyebab sebenarnya adalah kata
+              // sandi yang salah, bukan email yang belum terdaftar.
+              // Tanpa penanganan ini pengguna melihat pesan "Email sudah
+              // terdaftar. Silakan masuk." padahal mereka sudah berada di
+              // halaman masuk dan tidak bisa membuat akun baru pun.
+              throw FirebaseAuthException(
+                code: 'akun-terdaftar-sandi-salah',
+                message: 'Email ini sudah terdaftar tetapi kata sandi tidak '
+                    'sesuai.',
+              );
+            }
+            rethrow;
+          }
         } else {
           rethrow;
         }
       }
       final user = FirebaseAuth.instance.currentUser!;
-      await _layanan.simpanPenggunaSaatLogin(uid: user.uid, email: surel);
+      await _layanan.simpanPenggunaSaatLogin(
+        uid: user.uid,
+        email: surel,
+        peran: _peranAwal(surel),
+      );
       _pasangSesi(user.uid, surel);
       return akunBaru;
     }
@@ -124,17 +162,27 @@ class AppBackend {
     if (tersimpan == null) {
       _akunDemo[surel] = password;
       _pasangSesi(_uidDemo(surel), surel);
-      await _layanan.simpanPenggunaSaatLogin(uid: _uidDemo(surel), email: surel);
+      await _layanan.simpanPenggunaSaatLogin(
+        uid: _uidDemo(surel),
+        email: surel,
+        peran: _peranAwal(surel),
+      );
       return true;
     }
     if (tersimpan != password) {
+      // Kode yang sama dipakai mode Firebase supaya pesan yang tampil
+      // konsisten: akun sudah ada, tetapi kata sandi yang diketik keliru.
       throw FirebaseAuthException(
-        code: 'wrong-password',
-        message: 'Kata sandi tidak sesuai.',
+        code: 'akun-terdaftar-sandi-salah',
+        message: 'Email ini sudah terdaftar tetapi kata sandi tidak sesuai.',
       );
     }
     _pasangSesi(_uidDemo(surel), surel);
-    await _layanan.simpanPenggunaSaatLogin(uid: _uidDemo(surel), email: surel);
+    await _layanan.simpanPenggunaSaatLogin(
+      uid: _uidDemo(surel),
+      email: surel,
+      peran: _peranAwal(surel),
+    );
     return false;
   }
 
@@ -155,6 +203,7 @@ class AppBackend {
         uid: cred.user!.uid,
         email: surel,
         namaLengkap: nama.isEmpty ? null : nama,
+        peran: _peranAwal(surel),
       );
       _pasangSesi(cred.user!.uid, surel);
       return;
@@ -172,6 +221,7 @@ class AppBackend {
       uid: _uidDemo(surel),
       email: surel,
       namaLengkap: nama.isEmpty ? null : nama,
+      peran: _peranAwal(surel),
     );
   }
 
@@ -242,7 +292,8 @@ class AppBackend {
     _email = null;
     _akunDemo
       ..clear()
-      ..[demoEmail] = demoPassword;
+      ..[demoEmail] = demoPassword
+      ..[adminDemoEmail] = adminDemoPassword;
     _layanan = LayananMemori();
   }
 
@@ -257,6 +308,15 @@ class AppBackend {
     _email = email;
     _sesi.add(true);
   }
+
+  /// Peran awal untuk akun yang baru dibuat.
+  ///
+  /// Hanya akun demo admin yang langsung mendapat peran admin. Akun lain
+  /// mulai sebagai pemohon dan harus dinaikkan admin lewat halaman
+  /// "Kelola Peran". Di mode Firebase, dokumen yang sudah ada tidak pernah
+  /// ditimpa, jadi admin yang sudah ditetapkan lewat Console tetap admin.
+  static String _peranAwal(String email) =>
+      email.trim().toLowerCase() == adminDemoEmail ? Peran.admin : Peran.pemohon;
 
   static String _uidDemo(String email) =>
       'demo-${email.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '-')}';
