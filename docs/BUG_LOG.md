@@ -405,7 +405,7 @@ membuktikan itu.
 
 **Verifikasi**
 Test `widget_test.dart` yang sebelumnya mencari teks "Mode demo" diperbarui
-menjadi memeriksa judul, tombol Masuk, dan tombol Daftar. 156 test tetap
+menjadi memeriksa judul, tombol Masuk, dan tombol Daftar. 164 test tetap
 lulus.
 
 ---

@@ -278,14 +278,33 @@ Empat chip di bawah bilah cari:
 > **Menekan chip yang sedang aktif berarti membatalkan filter tersebut**
 > (kembali ke "Semua").
 
-### 7.3 Dua keadaan kosong yang berbeda
+### 7.3 Mengurutkan daftar
+
+Di bawah chip status ada baris **"Urutkan:"** dengan pilihan:
+
+| Pilihan | Urutan |
+| --- | --- |
+| **Skor tertinggi** | Calon paling rentan lebih dulu. Ini urutan bawaan. |
+| **Skor terendah** | Calon paling tidak rentan lebih dulu |
+| **Nama A-Z** | Berdasarkan nama calon |
+| **ID simulasi** | Berdasarkan kode SIM-001, SIM-002, dan seterusnya |
+
+Urutan berlaku **setelah** pencarian dan filter. Kalau Anda mengetik
+"dusun 2" lalu memilih "Nama A-Z", hasilnya adalah calon-calon dari Dusun 2
+yang sudah diurutkan menurut nama.
+
+> **Dua calon dengan skor sama tidak akan bertukar tempat.** Urutan
+> keduanya ditentukan oleh ID simulasi, jadi daftar tidak bergeser sendiri
+> setiap kali data diperbarui.
+
+### 7.4 Dua keadaan kosong yang berbeda
 
 | Keadaan | Kapan muncul | Apa yang harus dilakukan |
 | --- | --- | --- |
 | **Belum ada data** | Belum pernah ada calon sama sekali | Tekan **Tambah calon** |
 | **Tidak ada yang cocok** | Ada data, tetapi tidak cocok dengan pencarian/filter | Ubah kata kunci, atau pilih chip **Semua** |
 
-### 7.4 Menambah calon
+### 7.5 Menambah calon
 
 1. Tekan **Tambah calon**.
 2. Isi formulir:
@@ -313,7 +332,7 @@ Empat chip di bawah bilah cari:
 > **ID simulasi tidak boleh sama.** Kalau ID sudah dipakai, muncul pesan
 > "ID simulasi sudah dipakai."
 
-### 7.5 Mengubah calon
+### 7.6 Mengubah calon
 
 1. Tekan ikon **pensil** pada kartu calon.
 2. Ubah field yang diperlukan.
@@ -322,7 +341,7 @@ Empat chip di bawah bilah cari:
    dokumen lama.
 4. Tekan **Simpan**. Perubahan langsung terlihat di daftar.
 
-### 7.6 Menghapus calon
+### 7.7 Menghapus calon
 
 1. Tekan ikon **tong sampah** pada kartu calon.
 2. Muncul konfirmasi **Hapus data calon?**

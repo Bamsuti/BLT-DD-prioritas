@@ -2,7 +2,7 @@
 
 Dokumen ini menjadi bukti pengujian **Minggu 14 (Pengujian dan Bug)**. Setiap
 kasus di bawah benar-benar dijalankan melalui `flutter test`, bukan sekadar
-rencana. Hasil yang tercatat: **156 test lulus, 0 gagal**.
+rencana. Hasil yang tercatat: **164 test lulus, 0 gagal**.
 
 Aplikasi yang diuji: **BLT-DD Prioritas Desa Riam Berasap Jaya**, Kabupaten
 Kayong Utara, Kalimantan Barat. Kode yang sama berjalan di Android dan Web.
@@ -116,7 +116,7 @@ teknis.
 Analyzing blt_dd_prioritas...
 No issues found! (ran in 51.6s)
 
-00:15 +156: All tests passed!
+00:15 +164: All tests passed!
 ```
 
 Jumlah test per berkas:
@@ -125,14 +125,14 @@ Jumlah test per berkas:
 |---|---|---|
 | `widget_test.dart` | 28 | Alur antarmuka utama (login, data, penilaian, hasil) |
 | `alur_minggu13_test.dart` | 16 | Pencarian dan filter responsif |
-| `filter_calon_test.dart` | 31 | Logika filter dan pengurutan |
+| `filter_calon_test.dart` | 39 | Logika filter, pencarian, dan pengurutan |
 | `layanan_memori_test.dart` | 32 | Aturan bisnis lapisan layanan |
 | `multi_role_test.dart` | 22 | Peran, persetujuan, KPI (Minggu 15) |
 | `pengujian_skenario_test.dart` | 13 | Empat kondisi pengujian (Minggu 14) |
 | `pesan_kesalahan_test.dart` | 5 | Penerjemahan kode galat |
 | `tata_letak_ponsel_test.dart` | 2 | Tata letak layar 390 piksel (tiap berkas menguji banyak halaman) |
 | `tautan_web_test.dart` | 7 | Konsistensi tautan website statis |
-| **Total** | **156** | Semua lulus |
+| **Total** | **164** | Semua lulus |
 
 ## 10. Kesimpulan
 

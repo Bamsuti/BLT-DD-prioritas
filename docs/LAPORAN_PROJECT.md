@@ -153,7 +153,7 @@ Metode yang dipakai pada tiap siklus:
 | Analisis kebutuhan | Turun ke field dari materi pertemuan | User story, persona, sitemap |
 | Perancangan | Model data, wireframe SVG, rancangan aturan keamanan | `docs/rancangan/`, `firestore.rules` |
 | Implementasi | Satu fokus per pertemuan, ditinjau dengan `flutter analyze` | Kode di `lib/` |
-| Pengujian | Test otomatis + uji manual lewat Chrome headless | 156 test, 14 bug log |
+| Pengujian | Test otomatis + uji manual lewat Chrome headless | 164 test, 14 bug log |
 | Dokumentasi | README, panduan pengguna, test case, bug log | `docs/` |
 | Penerbitan | Build web + build AAB, deploy Hosting, push ke GitHub | Link akses, riwayat commit |
 
@@ -449,7 +449,7 @@ rewrite SPA, README diperbarui sebagai dokumentasi teknis, dan
 | Jenis | Perkakas | Jumlah |
 |---|---|---|
 | Analisis statis | `flutter analyze` | — |
-| Test otomatis | `flutter test` | **156 test** |
+| Test otomatis | `flutter test` | **164 test** |
 | Uji manual | Chrome headless (puppeteer-core) | 23 kasus |
 | Build | `flutter build web --release`, `flutter build appbundle` | — |
 | CI | GitHub Actions | setiap push ke `main` |
@@ -460,13 +460,13 @@ rewrite SPA, README diperbarui sebagai dokumentasi teknis, dan
 Analyzing blt_dd_prioritas...
 No issues found! (ran in 51.6s)
 
-00:15 +156: All tests passed!
+00:15 +164: All tests passed!
 ```
 
 | Berkas test | Jumlah | Fokus |
 |---|---|---|
 | `test/layanan_memori_test.dart` | 32 | Aturan bisnis, bobot, validasi, jejak audit |
-| `test/filter_calon_test.dart` | 31 | Logika filter, pencarian, pengurutan |
+| `test/filter_calon_test.dart` | 39 | Logika filter, pencarian, pengurutan |
 | `test/widget_test.dart` | 28 | Alur layar utama |
 | `test/multi_role_test.dart` | 22 | Peran, persetujuan beralasan, KPI |
 | `test/alur_minggu13_test.dart` | 16 | Alur bisnis inti dan filter responsif |
@@ -596,7 +596,7 @@ dengan komentar per baris, sehingga mudah dibandingkan dengan kode.
 |---|---|
 | Multi cross-platform | Satu basis kode, dua platform (Android + Web) |
 | Kompleksitas | Stack Firebase, autocomplete, dan MVVM |
-| Clean code | Model terpisah, service layer, fungsi murni, 156 test |
+| Clean code | Model terpisah, service layer, fungsi murni, 164 test |
 | Dokumentasi | README, test case, bug log, panduan pengguna |
 | Biaya | Nol rupiah — Firebase Spark dan GitHub Actions |
 
@@ -611,7 +611,7 @@ dengan komentar per baris, sehingga mudah dibandingkan dengan kode.
    penilaian tujuh kriteria, perhitungan SAW, pencarian dan filter, snapshot
    hasil, multi-peran, persetujuan beralasan, dashboard KPI, dan katalog
    publik.
-3. Kualitas terukur: `flutter analyze` bersih, **156 test otomatis lulus**,
+3. Kualitas terukur: `flutter analyze` bersih, **164 test otomatis lulus**,
    **14 bug tercatat dan seluruhnya ditutup**.
 4. Keamanan tiga lapis dan jejak audit tersedia untuk setiap keputusan
    persetujuan.

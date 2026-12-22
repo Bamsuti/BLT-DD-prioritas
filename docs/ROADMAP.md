@@ -1,7 +1,7 @@
 # Roadmap BLT-DD Prioritas
 
 Status dibedakan antara artefak yang sudah diverifikasi dan pekerjaan yang masih terbuka.
-Pembaruan terakhir: **28 November 2026**.
+Pembaruan terakhir: **23 Desember 2026** (Minggu 14–15 selesai).
 
 ## Selesai dan terverifikasi
 
@@ -24,15 +24,26 @@ Pembaruan terakhir: **28 November 2026**.
 - [x] Situs **sudah online** di <https://bltdd-prioritas-6f007.web.app/> dan berjalan dalam mode Firebase (chip "Firebase"), bukan mode demo.
 - [x] Placeholder `[ISI: ...]` sudah diganti: Gmail `mubaroknabhan@gmail.com`, tanggal 28 November 2026, batas pemrosesan 14 hari kerja.
 - [x] Determinisme daftar calon diperbaiki: urutan diurutkan dari `idSimulasi` terkecil di mode demo dan mode Firebase, sehingga sama di Windows dan Linux (bug ditemukan lewat CI, tabel H di `docs/PENGUJIAN.md`).
+- [x] **Minggu 12** — alur bisnis inti dari masuk sampai peringkat, ditulis sebagai test otomatis `test/alur_minggu13_test.dart`.
+- [x] **Minggu 13** — pencarian pada empat field (nama/label, dusun, catatan, ID simulasi), filter status berjumlah, pengurutan daftar sebagai pilihan pengguna, dan keadaan kosong yang membedakan "belum ada data" dari "tidak ada yang cocok". Fungsi semuanya murni di `lib/utils/filter_calon.dart` dan diuji dengan 39 unit test.
+- [x] **Minggu 14** — lapisan ketahanan: `KoneksiGagalException`, simulasi galat deterministik lewat `LayananMemori(gagalMuat/gagalTulis)`, widget `PanelAliran` dengan tombol "Coba Lagi" di semua halaman pembaca data, `docs/TEST_CASE.md` (30 kasus dalam 4 kondisi), dan `docs/BUG_LOG.md` (14 bug P0/P1/P2, seluruhnya ditutup).
+- [x] **Minggu 15** — multi-role (Pemohon, Petugas, Admin Desa), RBAC tiga lapis (antarmuka, lapisan layanan, `firestore.rules` anti-eskalasi), persetujuan wajib beralasan minimal 5 karakter, Dashboard Bisnis dengan empat KPI dan sebaran per dusun, penerbitan di Firebase Hosting, dan dokumentasi lengkap.
+- [x] `flutter analyze` bersih dan **164 test otomatis lulus**.
+- [x] Build **AAB** rilis berhasil dibangun lokal dengan Microsoft OpenJDK 17 (23 Desember 2026) — `build/app/outputs/bundle/release/app-release.aab` (52,1 MB).
+- [x] Deploy ulang Firebase Hosting pada 23 Desember 2026 — situs sudah memuat versi multi-role dan identitas visual Riam Berasap Jaya.
+- [x] Laporan project lengkap Minggu 1–15 di `docs/LAPORAN_PROJECT.md`.
+- [x] Modul Minggu 13 sudah diisi: identitas, checklist, 6 kasus uji dengan hasil nyata, rubrik nilai mandiri, dan refleksi.
 - [x] Dokumentasi rancangan, Firebase, pengujian, panduan online + Google Play, panduan rilis Android, presentasi, dan roadmap.
 
 ## Berikutnya (butuh konfigurasi/keputusan)
 
 - [ ] **Dapatkan persetujuan dosen** atas nama paket `io.github.bamsuti.bltddprioritas` (tidak dapat diubah setelah rilis pertama).
 - [ ] **Buat keystore rilis** + `android/key.properties` (panduan ada di `docs/android/RILIS_ANDROID.md`).
-- [ ] **Build AAB** `flutter build appbundle --release` dan unggah lewat akun Google Play Console milik dosen.
+- [x] **Build AAB** `flutter build appbundle --release` — berhasil 23 Desember 2026 (52,1 MB)./upload lewat akun Google Play Console milik dosen masih menunggu.
 - [ ] **Instal dan jalankan APK** pada perangkat Android (belum ada perangkat yang terdeteksi lewat `adb devices`).
-- [ ] **Naikkan `role`** menjadi `admin` untuk akun yang perlu, lewat Firebase Console (akun baru otomatis mendapat `petugas` saat masuk pertama kali).
+- [ ] **Naikkan `role`** menjadi `admin` untuk akun yang perlu, lewat Firebase Console (akun baru otomatis mendapat `pemohon` saat masuk pertama kali). Care: peran awal hanya boleh `pemohon` atau `petugas` — aturan `firestore.rules` menolak peran `admin` saat pendaftaran demi mencegah eskalasi.
+- [ ] Validasi bobot, skala, dan arah benefit/cost bersama dosen dan petugas desa.
+- [ ] Menambahkan versi bobot pada dokumen `hasil_prioritas` supaya hasil lama tetap sah bila bobot berubah.
 - [ ] Uji `firestore.rules` di Firebase Emulator Suite (user tanpa role, role petugas, tulis `users`).
 - [x] Verifikasi hasil GitHub Actions setelah push — hijau.
 - [x] Publish `firestore.rules` di Firebase Console — selesai 28 November 2026.
