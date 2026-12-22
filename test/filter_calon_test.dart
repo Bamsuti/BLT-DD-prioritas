@@ -243,4 +243,92 @@ void main() {
       );
     });
   });
+
+  // Pengurutan diuji pada grup terpisah agar_FAILURE test lain mudah
+  // ditelusuri bila ada yang gagal.
+  mainUrutan();
+}
+
+/// Unit test pengurutan daftar (Minggu 13).
+///
+/// Pengurutan juga ditulis sebagai fungsi murni supaya bisa diuji tanpa
+/// widget. Yang diperiksa bukan hanya urutan akhirnya, tetapi juga
+/// ketekunan urutannya: dua calon dengan skor sama harus selalu keluar
+/// dengan urutan yang sama.
+void mainUrutan() {
+  CalonPenerima denganNilai({
+    required String id,
+    required String nama,
+    required List<int?> nilai,
+  }) {
+    return CalonPenerima(
+      idSimulasi: id,
+      namaLabel: nama,
+      dusun: 'Dusun 1',
+      nilai: nilai,
+    );
+  }
+
+  final daftar = [
+    denganNilai(id: 'SIM-003', nama: 'Citra', nilai: [1, 1, 1, 1, 1, 1, 1]),
+    denganNilai(id: 'SIM-001', nama: 'Andi', nilai: [5, 5, 5, 5, 5, 5, 5]),
+    denganNilai(id: 'SIM-002', nama: 'Budi', nilai: [3, 3, 3, 3, 3, 3, 3]),
+  ];
+
+  test('urutan skor tertinggi placing kandidat terbesar di depan', () {
+    final hasil = urutkanDaftarCalon(daftar, UrutanCalon.skorTertinggi);
+    expect(hasil.map((c) => c.idSimulasi).toList(),
+        ['SIM-001', 'SIM-002', 'SIM-003']);
+  });
+
+  test('urutan skor terendah placing kandidat terkecil di depan', () {
+    final hasil = urutkanDaftarCalon(daftar, UrutanCalon.skorTerendah);
+    expect(hasil.map((c) => c.idSimulasi).toList(),
+        ['SIM-003', 'SIM-002', 'SIM-001']);
+  });
+
+  test('urutan nama mengabaikan huruf besar-kecil', () {
+    final campur = [
+      denganNilai(id: 'SIM-002', nama: 'siti', nilai: [3, 3, 3, 3, 3, 3, 3]),
+      denganNilai(id: 'SIM-001', nama: 'Andi', nilai: [3, 3, 3, 3, 3, 3, 3]),
+    ];
+    final hasil = urutkanDaftarCalon(campur, UrutanCalon.nama);
+    expect(hasil.map((c) => c.idSimulasi).toList(),
+        ['SIM-001', 'SIM-002']);
+  });
+
+  test('urutan ID simulasi menaik', () {
+    final hasil = urutkanDaftarCalon(daftar, UrutanCalon.idSimulasi);
+    expect(hasil.map((c) => c.idSimulasi).toList(),
+        ['SIM-001', 'SIM-002', 'SIM-003']);
+  });
+
+  test('skor sama dipecah dengan ID simulasi agar urutannya tidak berubah', () {
+    final sama = [
+      denganNilai(id: 'SIM-009', nama: 'Zeta', nilai: [3, 3, 3, 3, 3, 3, 3]),
+      denganNilai(id: 'SIM-004', nama: 'Abel', nilai: [3, 3, 3, 3, 3, 3, 3]),
+    ];
+    final satu = urutkanDaftarCalon(sama, UrutanCalon.skorTertinggi);
+    final dua = urutkanDaftarCalon(sama.reversed.toList(),
+        UrutanCalon.skorTertinggi);
+    expect(satu.map((c) => c.idSimulasi).toList(), ['SIM-004', 'SIM-009']);
+    expect(dua.map((c) => c.idSimulasi).toList(), ['SIM-004', 'SIM-009']);
+  });
+
+  test('pengurutan tidak mengubah daftar asal', () {
+    final asli = List<CalonPenerima>.of(daftar);
+    urutkanDaftarCalon(daftar, UrutanCalon.skorTertinggi);
+    expect(daftar.map((c) => c.idSimulasi).toList(),
+        asli.map((c) => c.idSimulasi).toList());
+  });
+
+  test('daftar kosong tidak menyebabkan galat', () {
+    expect(urutkanDaftarCalon(const [], UrutanCalon.skorTertinggi), isEmpty);
+  });
+
+  test('label urutan punya teks untuk setiap pilihan', () {
+    for (final u in UrutanCalon.values) {
+      expect(labelUrutan(u), isNotEmpty);
+    }
+  });
 }

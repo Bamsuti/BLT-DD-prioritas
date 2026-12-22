@@ -60,6 +60,9 @@ class _CandidatesPageState extends State<CandidatesPage> {
   String _kataKunci = '';
   String _status = statusSemua;
 
+  /// Cara pengurutan daftar yang dipilih pengguna.
+  UrutanCalon _urutan = UrutanCalon.skorTertinggi;
+
   @override
   void dispose() {
     _pencarian.dispose();
@@ -74,6 +77,11 @@ class _CandidatesPageState extends State<CandidatesPage> {
   void _setStatus(String value) {
     if (value == _status) return;
     setState(() => _status = value);
+  }
+
+  void _setUrutan(UrutanCalon value) {
+    if (value == _urutan) return;
+    setState(() => _urutan = value);
   }
 
   @override
@@ -92,6 +100,10 @@ class _CandidatesPageState extends State<CandidatesPage> {
           semua,
           idSudahDiproses: widget.idSudahDiproses,
         );
+        // Urutan diterapkan setelah penyaringan, bukan sebelum. Jadi
+        // pengguna selalu melihat daftar terurut apa pun filter yang
+        // sedang dipakai.
+        final terurut = urutkanDaftarCalon(hasil, _urutan);
 
         return LebarKonten(
           child: ListView(
@@ -159,6 +171,11 @@ class _CandidatesPageState extends State<CandidatesPage> {
                 statusTerpilih: _status,
                 onPilih: _setStatus,
               ),
+              const SizedBox(height: 12),
+              _KontrolUrutan(
+                urutan: _urutan,
+                onUbah: _setUrutan,
+              ),
               const SizedBox(height: 16),
               if (semua.isEmpty)
                 const SectionCard(
@@ -178,7 +195,7 @@ class _CandidatesPageState extends State<CandidatesPage> {
                 )
               else
                 _DaftarCalon(
-                  daftar: hasil,
+                  daftar: terurut,
                   onEdit: widget.onEdit,
                   onDelete: widget.onDelete,
                 ),
@@ -624,6 +641,58 @@ class _DialogCalonState extends State<DialogCalon> {
         },
         validator: (value) => validasiNilaiPilihan(kriteria.code, value),
       ),
+    );
+  }
+}
+
+/// Kontrol pengurutan daftar calon.
+///
+/// Dipakai `DropdownButton` supaya memakai ruang paling sedikit pada
+/// layar ponsel 390 piksel. Nilai yang dipilih disimpan di state halaman,
+/// bukan di dalam widget, supaya daftar ikut tersusun ulang.
+class _KontrolUrutan extends StatelessWidget {
+  const _KontrolUrutan({
+    required this.urutan,
+    required this.onUbah,
+  });
+
+  final UrutanCalon urutan;
+  final ValueChanged<UrutanCalon> onUbah;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.sort_outlined, size: 20, color: AppColors.maroon),
+        const SizedBox(width: 8),
+        const Text(
+          'Urutkan:',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: DropdownButton<UrutanCalon>(
+              key: const Key('urutan-daftar'),
+              value: urutan,
+              isExpanded: true,
+              underline: const SizedBox.shrink(),
+              borderRadius: BorderRadius.circular(10),
+              items: [
+                for (final u in UrutanCalon.values)
+                  DropdownMenuItem<UrutanCalon>(
+                    value: u,
+                    child: Text(labelUrutan(u)),
+                  ),
+              ],
+              onChanged: (nilai) {
+                if (nilai != null) onUbah(nilai);
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

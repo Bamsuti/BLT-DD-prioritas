@@ -133,3 +133,75 @@ bool filterAktif(String kataKunci, String status) {
   return kataKunci.trim().isNotEmpty ||
       (status.isNotEmpty && status != statusSemua);
 }
+
+/// Cara pengurutan daftar calon.
+///
+/// Urutan dibuat sebagai pilihan pengguna, bukan aturan yang tersembunyi.
+/// Petugas desa perlu bisa melihat calon mana yang paling Nowhere
+/// mendapatkan perhatian lebih dulu, tetapi juga perlu bisa melihat daftar
+/// dalam urutan nama saat mencari satu keluarga tertentu.
+enum UrutanCalon {
+  /// Skor tertinggi lebih dulu. Ini urutan yang paling berguna saat
+  /// meninjau siapa yang paling berhak diprioritaskan.
+  skorTertinggi,
+
+  /// Skor terendah lebih dulu.
+  skorTerendah,
+
+  /// Nama calon dari A ke Z.
+  nama,
+
+  /// ID simulasi menaik. Odur ini yang paling konsisten karena ID
+  /// selalu tersedia, tidak bergantung pada nama yang bisa diketik
+  /// unterschied ejaan.
+  idSimulasi,
+}
+
+/// Label yang ditampilkan pada kontrol pengurutan.
+String labelUrutan(UrutanCalon urutan) {
+  switch (urutan) {
+    case UrutanCalon.skorTertinggi:
+      return 'Skor tertinggi';
+    case UrutanCalon.skorTerendah:
+      return 'Skor terendah';
+    case UrutanCalon.nama:
+      return 'Nama A-Z';
+    case UrutanCalon.idSimulasi:
+      return 'ID simulasi';
+  }
+}
+
+/// Mengurutkan daftar calon tanpa mengubah daftar asal.
+///
+/// Fungsi murni, sama seperti [saringCalon], supaya bisa diuji tanpa
+/// widget maupun jaringan. Daftar yang dikembalikan adalah salinan baru;
+/// daftar asal tidak tersentuh.
+///
+/// Pengurutan selalu ditentukan ulang (tie-break) oleh ID simulasi agar
+/// urutannya tidak berubah-ubah saat dua calon punya skor sama. Tanpa itu,
+/// daftar bisa terlihat "bergeser sendiri" setiap kali data diperbarui
+/// dan petugas sulit menemukan calon yang sama.
+List<CalonPenerima> urutkanDaftarCalon(
+  List<CalonPenerima> daftar,
+  UrutanCalon urutan,
+) {
+  final hasil = List<CalonPenerima>.of(daftar);
+  hasil.sort((a, b) {
+    int bandingkan;
+    switch (urutan) {
+      case UrutanCalon.skorTertinggi:
+        bandingkan = b.skorOutOf100.compareTo(a.skorOutOf100);
+      case UrutanCalon.skorTerendah:
+        bandingkan = a.skorOutOf100.compareTo(b.skorOutOf100);
+      case UrutanCalon.nama:
+        bandingkan = normalisasiKataKunci(a.namaLabel)
+            .compareTo(normalisasiKataKunci(b.namaLabel));
+      case UrutanCalon.idSimulasi:
+        bandingkan = a.idSimulasi.compareTo(b.idSimulasi);
+    }
+    // Tie-break: ID simulasi selalu menentukan urutan akhir.
+    if (bandingkan != 0) return bandingkan;
+    return a.idSimulasi.compareTo(b.idSimulasi);
+  });
+  return hasil;
+}
