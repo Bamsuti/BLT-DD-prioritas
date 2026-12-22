@@ -23,6 +23,9 @@ android/app/release/
 .env.*
 *.jks
 *.keystore
+# Hasil build rilis (terlalu besar untuk Git)
+rilis/
+
 # Node.js
 node_modules/
 
