@@ -508,7 +508,7 @@ bukan aplikasi — perilaku Snackbar di aplikasi sudah benar.
 ## 5. Kesimpulan
 
 - 14 bug tercatat, **0 tersisa** pada 23 Desember 2026.
-- Dua bug P0 (salah_pesan login dan eskalasi peran) sudah tertutup.
+- Dua bug P0 (salah pesan login dan eskalasi peran) sudah tertutup.
 - Bug P1 menutup lima jalur penting: pemulihan setelah galat, pemicu
   pembacaan ulang, tata letak ponsel, jejak audit persetujuan, dan
   konsistensi daftar halaman.
