@@ -2,7 +2,7 @@
 
 Prototipe akademik untuk mencatat data simulasi calon penerima BLT-DD, menilai tujuh kriteria kerentanan, lalu meninjau urutan prioritas. Satu basis kode Flutter dijalankan sebagai aplikasi Web dan Android.
 
-> **Status jujur (23 Desember 2026):** aplikasi berjalan penuh di **mode produksi** memakai **Firebase Authentication + Cloud Firestore** pada project `bltdd-prioritas-6f007` (paket Spark gratis, tanpa biaya). Minggu 9 menambah pendaftaran akun dan pemulihan sesi. Minggu 10–11 memindahkan seluruh data calon, nilai kriteria, dan hasil prioritas ke Cloud Firestore dengan tiga koleksi (`users`, `calon_penerima`, `hasil_prioritas`) plus `katalog_publik`, dilindungi aturan keamanan. Minggu 12–13 menambahkan alur bisnis inti dan pencarian/filter responsif. **Minggu 14 (Pengujian dan Bug)** membangun lapisan ketahanan: setiap halaman yang membaca data punya status galat dan tombol "Coba Lagi", galat koneksi disimulasikan secara deterministik lewat `LayananMemori(gagalMuat/gagalTulis)`, dan 14 bug tercatat di [docs/BUG_LOG.md](docs/BUG_LOG.md) dengan seluruhnya sudah ditutup. **Minggu 15 (Multi-Role, Deploy, Dokumentasi)** menambah tiga peran (Pemohon, Petugas, Admin Desa), persetujuan wajib beralasan, Dashboard Bisnis dengan empat KPI, RBAC tiga lapis (antarmuka, lapisan layanan, Security Rules), serta penerbitan di Firebase Hosting. Hasil akhir: `flutter analyze` bersih dan **164 test otomatis lulus**. Yang belum: rules belum dijalankan di Emulator Suite, APK belum diuji di perangkat fisik, dan validasi lapangan bersama petugas desa masih di luar lingkup tugas. Semua nama calon dan nilai adalah data sintetis; skor bukan keputusan resmi penerima bantuan.
+> **Status jujur (24 Desember 2026):** aplikasi berjalan penuh di **mode produksi** memakai **Firebase Authentication + Cloud Firestore** pada project `bltdd-prioritas-6f007` (paket Spark gratis, tanpa biaya). Minggu 9 menambah pendaftaran akun dan pemulihan sesi. Minggu 10–11 memindahkan seluruh data calon, nilai kriteria, dan hasil prioritas ke Cloud Firestore dengan tiga koleksi (`users`, `calon_penerima`, `hasil_prioritas`) plus `katalog_publik`, dilindungi aturan keamanan. Minggu 12–13 menambahkan alur bisnis inti dan pencarian/filter responsif. **Minggu 14 (Pengujian dan Bug)** membangun lapisan ketahanan: setiap halaman yang membaca data punya status galat dan tombol "Coba Lagi", galat koneksi disimulasikan secara deterministik lewat `LayananMemori(gagalMuat/gagalTulis)`, dan 15 bug tercatat di [docs/BUG_LOG.md](docs/BUG_LOG.md) dengan seluruhnya sudah ditutup. **Minggu 15 (Multi-Role, Deploy, Dokumentasi)** menambah tiga peran (Pemohon, Petugas, Admin Desa), persetujuan wajib beralasan, Dashboard Bisnis dengan empat KPI, RBAC tiga lapis (antarmuka, lapisan layanan, Security Rules), serta penerbitan di Firebase Hosting. Hasil akhir: `flutter analyze` bersih dan **174 test otomatis lulus**. Yang belum: rules belum dijalankan di Emulator Suite, APK belum diuji di perangkat fisik, dan validasi lapangan bersama petugas desa masih di luar lingkup tugas. Semua nama calon dan nilai adalah data sintetis; skor bukan keputusan resmi penerima bantuan.
 
 **Akses web:** https://bltdd-prioritas-6f007.web.app — diterbitkan melalui **Firebase Hosting** di project `bltdd-prioritas-6f007` (paket Spark gratis). Build publik memakai **Firebase Authentication + Cloud Firestore** sungguhan: masuk dengan akun terdaftar (mis. `petugas.desa.b@bltdd-prioritas.test`), dan email yang belum terdaftar otomatis dibuatkan akun. Data calon, nilai kriteria, dan hasil prioritas dibaca langsung dari Firestore sehingga tetap ada antarsesi dan berbulan-bulan. Katalog publik ada di https://bltdd-prioritas-6f007.web.app/katalog.html.
 
@@ -29,7 +29,7 @@ Prototipe akademik untuk mencatat data simulasi calon penerima BLT-DD, menilai t
 | Wireframe | [Figma](https://www.figma.com/make/xnbomh0HD3xaMEtZ0ehUwh/BLT-DD-Prioritas-Wireframe?t=xP6ZZ7tKgaItZh19-1) · [lima SVG](docs/rancangan/WIREFRAME.md) |
 | Versi aplikasi | 1.0.0+1 |
 | Dokumen test case | [docs/TEST_CASE.md](docs/TEST_CASE.md) — 30 kasus dalam 4 kondisi + 6 kasus multi-role |
-| Dokumen bug log | [docs/BUG_LOG.md](docs/BUG_LOG.md) — 14 bug (P0/P1/P2), seluruhnya ditutup |
+| Dokumen bug log | [docs/BUG_LOG.md](docs/BUG_LOG.md) — 15 bug (P0/P1/P2), seluruhnya ditutup |
 
 ## Masalah dan tujuan
 
@@ -371,7 +371,7 @@ validasi lapangan persona dan bobot berada di luar lingkup tugas.
 | Pemeriksaan | Perintah | Hasil |
 |---|---|---|
 | Analisis statis | `flutter analyze` | **No issues found!** |
-| Test otomatis | `flutter test` | **164 test, semua lulus** |
+| Test otomatis | `flutter test` | **174 test, semua lulus** |
 | Build Web | `flutter build web --release` | **Berhasil** |
 | Screenshot runtime | `tools/capture_screenshots.js` + tangkapan live Pages | Tersedia di `docs/screenshots/` |
 | Uji masuk/daftar (minggu 9) | Chrome headless mengisi form login/daftar | **14/14 kasus sesuai harapan** |
@@ -383,27 +383,29 @@ validasi lapangan persona dan bobot berada di luar lingkup tugas.
 | Video penjelasan | `npm run render` di `video/` | **Berhasil**; 6 menit 15 detik, 1920×1080 |
 
 CI: [GitHub Actions](https://github.com/Bamsuti/BLT-DD-prioritas/actions) menjalankan
-analyze, 164 test, build Web, dan build APK debug pada setiap push ke `main`.
+analyze, 174 test, build Web, dan build APK debug pada setiap push ke `main`.
 
-### Cakupan 164 test otomatis
+### Cakupan 174 test otomatis
 
 | Berkas test | Jumlah | Fokus |
 |---|---|---|
 | `test/layanan_memori_test.dart` | 32 | Aturan bisnis, bobot, validasi, jejak audit |
-| `test/filter_calon_test.dart` | 31 | Logika filter, pencarian, dan pengurutan |
+| `test/filter_calon_test.dart` | 39 | Logika filter, pencarian, dan pengurutan |
 | `test/widget_test.dart` | 28 | Alur layar utama: login, data, penilaian, hasil |
 | `test/multi_role_test.dart` | 22 | Peran, persetujuan beralasan, KPI, sebaran dusun |
 | `test/alur_minggu13_test.dart` | 16 | Alur bisnis inti dan filter responsif |
 | `test/pengujian_skenario_test.dart` | 13 | Empat kondisi pengujian Minggu 14 |
 | `test/tautan_web_test.dart` | 7 | Konsistensi tautan website statis |
+| `test/aliran_nilai_terakhir_test.dart` | 8 | Pengulangan nilai terakhir untuk pendengar baru (BUG-15) |
 | `test/pesan_kesalahan_test.dart` | 5 | Penerjemahan kode galat ke Bahasa Indonesia |
+| `test/beranda_muatan_test.dart` | 2 | Regresi Beranda macet di spinner (BUG-15) |
 | `test/tata_letak_ponsel_test.dart` | 2 | Tata letak 390 piksel untuk tiap halaman |
 
 Dokumentasi lengkap:
 
 - **[docs/TEST_CASE.md](docs/TEST_CASE.md)** — 30 kasus uji dalam empat kondisi
   wajib, lengkap dengan langkah, hasil yang diharapkan, dan bukti test.
-- **[docs/BUG_LOG.md](docs/BUG_LOG.md)** — 14 bug (P0/P1/P2) beserta langkah
+- **[docs/BUG_LOG.md](docs/BUG_LOG.md)** — 15 bug (P0/P1/P2) beserta langkah
   reproduksi dan perbaikannya.
 - [docs/PENGUJIAN.md](docs/PENGUJIAN.md) — matriks skenario lengkap dari
   minggu 9 sampai minggu 15.
@@ -413,7 +415,7 @@ Dokumentasi lengkap:
 | Area | Status |
 |---|---|
 | Kode inti, form, navigasi | Selesai, `flutter analyze` bersih |
-| Test otomatis | **164/164 lulus** |
+| Test otomatis | **174/174 lulus** |
 | Pengujian skenario (minggu 14) | 13/13 lulus pada empat kondisi; galat koneksi disimulasikan deterministik |
 | Pemulihan galat (minggu 14) | Tombol "Coba Lagi" tersedia di Beranda, Data Calon, Penilaian, dan Hasil |
 | Multi-role dan RBAC (minggu 15) | Tiga peran; 22 test lulus; aturan tiga lapis (antarmuka, layanan, Security Rules) |
@@ -426,7 +428,7 @@ Dokumentasi lengkap:
 | Katalog publik | `web/katalog.html` terbuka tanpa login (200) |
 | Firebase Auth + Firestore | Auth dan Firestore aktif serta diuji nyata pada project `bltdd-prioritas-6f007` |
 | Firestore rules | Ditulis ulang sesuai kode (peran, kepemilikan, snapshot, anti-eskalasi peran); belum diuji di Emulator Suite |
-| CI GitHub Actions | Berjalan pada setiap push: analyze, 164 test, build Web, build APK debug |
+| CI GitHub Actions | Berjalan pada setiap push: analyze, 174 test, build Web, build APK debug |
 | Build Android | APK debug berhasil dibangun; belum diuji di perangkat/emulator |
 | Video penjelasan | Dirender 1 November 2026; 6:15, 1080p, delapan babak, narasi Edge TTS |
 | Proposal UTS | PDF dengan persona, sembilan user story, kebutuhan Must/Should, user flow, sitemap, wireframe, dan rancangan Firestore |

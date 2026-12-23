@@ -9,6 +9,7 @@ import 'package:blt_dd_prioritas/models/peran.dart';
 import 'package:blt_dd_prioritas/models/permintaan_persetujuan.dart';
 import 'package:blt_dd_prioritas/services/layanan_data.dart';
 import 'package:blt_dd_prioritas/services/pengecualian.dart';
+import 'package:blt_dd_prioritas/utils/aliran_nilai_terakhir.dart';
 
 /// Implementasi [LayananData] di atas Cloud Firestore.
 ///
@@ -62,9 +63,9 @@ class LayananFirestore implements LayananData {
 
   @override
   Stream<Pengguna?> streamPengguna(String uid) {
-    return _users.doc(uid).snapshots().map(
+    return denganNilaiTerakhir(_users.doc(uid).snapshots().map(
           (d) => d.exists ? Pengguna.fromMap(d.id, d.data()!) : null,
-        );
+        ));
   }
 
   @override
@@ -160,7 +161,7 @@ class LayananFirestore implements LayananData {
 
   @override
   Stream<List<CalonPenerima>> streamCalonPenerima() {
-    return _calon.snapshots().map((snap) {
+    return denganNilaiTerakhir(_calon.snapshots().map((snap) {
       final daftar = [
         for (final d in snap.docs) CalonPenerima.fromMap(d.id, d.data()),
       ];
@@ -170,7 +171,7 @@ class LayananFirestore implements LayananData {
       // demo dan mode Firebase identik.
       daftar.sort((a, b) => a.idSimulasi.compareTo(b.idSimulasi));
       return daftar;
-    });
+    }));
   }
 
   // ------------------------------------------------------ hasil_prioritas
@@ -212,31 +213,31 @@ class LayananFirestore implements LayananData {
 
   @override
   Stream<HasilPrioritas?> streamHasilTerbaru() {
-    return _hasil
+    return denganNilaiTerakhir(_hasil
         .orderBy('createdAt', descending: true)
         .limit(1)
         .snapshots()
         .map((snap) => snap.docs.isEmpty
             ? null
-            : HasilPrioritas.fromMap(snap.docs.first.id, snap.docs.first.data()));
+            : HasilPrioritas.fromMap(snap.docs.first.id, snap.docs.first.data())));
   }
 
   @override
   Stream<KatalogPublik?> streamKatalogTerbaru() {
-    return _katalog
+    return denganNilaiTerakhir(_katalog
         .orderBy('diperbaruiPada', descending: true)
         .limit(1)
         .snapshots()
         .map((snap) => snap.docs.isEmpty
             ? null
-            : KatalogPublik.fromMap(snap.docs.first.data()));
+            : KatalogPublik.fromMap(snap.docs.first.data())));
   }
 
   // ------------------------------------------------- Persetujuan (Minggu 15)
 
   @override
   Stream<List<PermintaanPersetujuan>> streamPermintaanPersetujuan() {
-    return _permintaan.snapshots().map((snap) {
+    return denganNilaiTerakhir(_permintaan.snapshots().map((snap) {
       final daftar = [
         for (final d in snap.docs)
           PermintaanPersetujuan.fromMap(d.id, d.data()),
@@ -250,7 +251,7 @@ class LayananFirestore implements LayananData {
         return b.id.compareTo(a.id);
       });
       return daftar;
-    });
+    }));
   }
 
   @override
@@ -383,13 +384,13 @@ class LayananFirestore implements LayananData {
 
   @override
   Stream<List<Pengguna>> streamDaftarPengguna() {
-    return _users.snapshots().map((snap) {
+    return denganNilaiTerakhir(_users.snapshots().map((snap) {
       final daftar = [
         for (final d in snap.docs) Pengguna.fromMap(d.id, d.data()),
       ];
       daftar.sort((a, b) => a.namaLengkap.compareTo(b.namaLengkap));
       return daftar;
-    });
+    }));
   }
 
   @override

@@ -15,7 +15,7 @@ rencana saja.
 | **P2** | Minor: kosmetik, keterbacaan, atau penyempurnaan | Diperbaiki bila ada waktu |
 
 Semua baris berstatus **Ditutup**. Tidak ada bug P0/P1 yang masih terbuka pada
-23 Desember 2026.
+24 Desember 2026.
 
 ## 2. Ringkasan
 
@@ -35,6 +35,7 @@ Semua baris berstatus **Ditutup**. Tidak ada bug P0/P1 yang masih terbuka pada
 | BUG-12 | P2 | Lambang desa menumpuk dua lambang sekaligus sehingga tidak terbaca | Ditutup |
 | BUG-13 | P2 | Salah ketik kredensial demo jadi sumber galat paling sering | Ditutup |
 | BUG-14 | P2 | Test otomatis gagal karena Snackbar menutupi NavigationBar | Ditutup |
+| BUG-15 | P0 | Halaman Beranda macet di indikator memuat selamanya | Ditutup |
 
 ## 3. Detail per bug
 
@@ -405,7 +406,7 @@ membuktikan itu.
 
 **Verifikasi**
 Test `widget_test.dart` yang sebelumnya mencari teks "Mode demo" diperbarui
-menjadi memeriksa judul, tombol Masuk, dan tombol Daftar. 164 test tetap
+menjadi memeriksa judul, tombol Masuk, dan tombol Daftar. Seluruh test tetap
 lulus.
 
 ---
@@ -498,17 +499,104 @@ bukan aplikasi — perilaku Snackbar di aplikasi sudah benar.
 **Verifikasi**
 `test/pengujian_skenario_test.dart` — 13 test lulus.
 
+### BUG-15 — P0 — Halaman Beranda macet di indikator memuat selamanya
+
+**Ditemukan saat** pengujian langsung di peramban setelah aplikasi dipakai di
+Firebase Hosting (24 Desember 2026). Pengguna mengirim tangkapan layar: setelah
+berhasil masuk, halaman **Beranda** tidak pernah selesai memuat.
+
+**Gejala**
+Navigasi kiri (Beranda, Data Calon Penerima, Penilaian & Prioritas, Hasil
+Prioritas) tampil normal, tapi isi halaman hanya menampilkan lingkaran
+berputar di tengah. Spinner itu tidak pernah berhenti, berapa pun lama
+pengguna menunggu. Menu **Data Calon Penerima** justru buka normal lima
+baris data — jadi bukan masalah jaringan atau akun.
+
+**Langkah reproduksi**
+1. Buka `https://bltdd-prioritas-6f007.web.app`.
+2. Masuk memakai akun demo.
+3. Perhatikan halaman Beranda.
+
+**Hasil sebenarnya**
+Halaman Beranda menampilkan `CircularProgressIndicator` tanpa henti. Halaman
+Data Calon Penerima pada saat yang sama memuat lima calon beserta skor dan
+chip status.
+
+**Penelusuran penyebab**
+1. Backend sehat. `curl` ke `firestore.googleapis.com` untuk
+   `katalog_publik` mengembalikan HTTP 200 dalam 0,414 detik, dan
+   `calon_penerima` mengembalikan HTTP 403 dalam 0,143 detik (privat, benar).
+2. Build web lokal dengan instrumentasi `debugPrint` pada `PanelAliran`
+   menunjukkan panel dalam Beranda (`HasilPrioritas?`) **tidak pernah**
+   melewati `ConnectionState.waiting`, sedangkan panel profil dan panel
+   daftar calon langsung `active`.
+3. Panel dalam Beranda dibangun **setelah** panel luar selesai memuat. Jadi
+   panel itu menjadi pendengar yang **belakangan** pada stream hasil.
+4. `Query.snapshots()` dari Cloud Firestore menghasilkan broadcast stream
+   yang dikendalikan `StreamController.broadcast()`. Pengendali itu hanya
+   memanggil `onListen` untuk **pendengar pertama**. Snapshot pertama
+   Firestore hanya sampai ke pelanggan paling awal — `AppShell` yang
+   berlangganan lebih dulu lewat `_langgananHasil` — dan **tidak** sampai
+   ke panel hasil yang baru dibangun belakangan.
+5. Karena isi `hasil_prioritas` tidak berubah terus-menerus, tidak ada
+   snapshot lanjutan yang mengoreksi keadaan. Panel pun tetap menampilkan
+   spinner selamanya.
+
+**Perbaikan**
+Dibuat fungsi baru `denganNilaiTerakhir` di `lib/utils/aliran_nilai_terakhir.dart`.
+Fungsi ini menyimpan nilai terakhir yang masuk lalu mengirimkannya kembali
+kepada **setiap** pendengar baru, memakai `Stream.multi()` sehingga tiap
+pendengar punya jalurnya sendiri:
+
+```dart
+return Stream<T>.multi((kendali) {
+  if (selesai) {
+    kendali.close();
+    return;
+  }
+  mulai();
+  pendengar.add(kendali);
+  // Pendengar baru langsung menerima nilai terakhir yang sudah diketahui,
+  // supaya tidak menunggu perubahan data berikutnya yang belum tentu ada.
+  if (adaNilai) {
+    kendali.add(terakhir as T);
+  }
+  ...
+}, isBroadcast: true);
+```
+
+Enam stream Firestore kini dibungkus fungsi itu: profil pengguna, daftar
+calon, hasil terbaru, katalog publik, permintaan persetujuan, dan daftar
+pengguna. Cara ini juga menutup celah serupa pada tombol **"Coba Lagi"**:
+sebelumnya, menekan tombol itu pada halaman yang tidak berubah akan
+menunggu tanpa ujung.
+
+Mode demo (`LayananMemori`) sejak awal memakai `Stream.multi` dengan pola
+yang sama, jadi kedua backend kini berperilaku sama.
+
+**Verifikasi**
+- `test/aliran_nilai_terakhir_test.dart` — 8 test, mencakup pendengar yang
+  datang belakangan, nilai `null` yang sah, penerusan galat, dan penutupan
+  watch sumber.
+- `test/beranda_muatan_test.dart` — 2 test. Test kedua sengaja **tidak**
+  memakai pembungkus dan membuktikan gejala lama masih terjadi tanpa
+  perbaikannya: halaman tetap berputar.
+- Uji peramban sungguhan memakai build web lokal yang terhubung ke Firebase
+  asli: Beranda, Hasil Prioritas, dan Data Calon Penerima semuanya tampil
+  penuh tanpa spinner.
+
 ## 4. Bug yang sengaja tidak diperbaiki
 
 | ID | Priority | Alasan |
 |---|---|---|
-| BUG-15 | P2 | Mode offline penuh (cache lokal) belum diimplementasikan. Saat ini aplikasi hanya menampilkan pesan galat dan tombol coba lagi, sesuai lingkup Minggu 14. |
-| BUG-16 | P2 | Notifikasi email saat permintaan disetujui belum ada. Butuh Firebase Cloud Messaging atau Extension yang menambah kuota di luar paket Spark gratis. |
+| BUG-16 | P2 | Mode offline penuh (cache lokal) belum diimplementasikan. Saat ini aplikasi hanya menampilkan pesan galat dan tombol coba lagi, sesuai lingkup Minggu 14. |
+| BUG-17 | P2 | Notifikasi email saat permintaan disetujui belum ada. Butuh Firebase Cloud Messaging atau Extension yang menambah kuota di luar paket Spark gratis. |
 
 ## 5. Kesimpulan
 
-- 14 bug tercatat, **0 tersisa** pada 23 Desember 2026.
-- Dua bug P0 (salah pesan login dan eskalasi peran) sudah tertutup.
+- 15 bug tercatat, **0 tersisa** pada 24 Desember 2026.
+- Tiga bug P0 (salah pesan login, eskalasi peran, dan halaman Beranda macet)
+  sudah tertutup.
 - Bug P1 menutup lima jalur penting: pemulihan setelah galat, pemicu
   pembacaan ulang, tata letak ponsel, jejak audit persetujuan, dan
   konsistensi daftar halaman.

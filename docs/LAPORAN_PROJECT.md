@@ -153,7 +153,7 @@ Metode yang dipakai pada tiap siklus:
 | Analisis kebutuhan | Turun ke field dari materi pertemuan | User story, persona, sitemap |
 | Perancangan | Model data, wireframe SVG, rancangan aturan keamanan | `docs/rancangan/`, `firestore.rules` |
 | Implementasi | Satu fokus per pertemuan, ditinjau dengan `flutter analyze` | Kode di `lib/` |
-| Pengujian | Test otomatis + uji manual lewat Chrome headless | 164 test, 14 bug log |
+| Pengujian | Test otomatis + uji manual lewat Chrome headless | 174 test, 15 bug log |
 | Dokumentasi | README, panduan pengguna, test case, bug log | `docs/` |
 | Penerbitan | Build web + build AAB, deploy Hosting, push ke GitHub | Link akses, riwayat commit |
 
@@ -402,7 +402,7 @@ Tanpa `ValueKey`, menekan tombol hanya membangun ulang tampilan dari data
 yang sama — langganan tidak pernah dibuat ulang, sehingga data tidak pernah
 datang. Bug ini ditemukan saat menguji tombol pemulihannya sendiri.
 
-**Bug log.** 14 bug tercatat lengkap dengan langkah reproduksi dan
+**Bug log.** 15 bug tercatat lengkap dengan langkah reproduksi dan
 perbaikannya (lihat `docs/BUG_LOG.md`). Dua di antaranya Berstatus P0:
 pesan login yang menyuruh pengguna mendaftar ulang padahal emailnya sudah
 terdaftar, dan celah eskalasi peran yang memungkinkan pemohon menulis
@@ -449,7 +449,7 @@ rewrite SPA, README diperbarui sebagai dokumentasi teknis, dan
 | Jenis | Perkakas | Jumlah |
 |---|---|---|
 | Analisis statis | `flutter analyze` | — |
-| Test otomatis | `flutter test` | **164 test** |
+| Test otomatis | `flutter test` | **174 test** |
 | Uji manual | Chrome headless (puppeteer-core) | 23 kasus |
 | Build | `flutter build web --release`, `flutter build appbundle` | — |
 | CI | GitHub Actions | setiap push ke `main` |
@@ -460,7 +460,7 @@ rewrite SPA, README diperbarui sebagai dokumentasi teknis, dan
 Analyzing blt_dd_prioritas...
 No issues found! (ran in 51.6s)
 
-00:15 +164: All tests passed!
+00:15 +174: All tests passed!
 ```
 
 | Berkas test | Jumlah | Fokus |
@@ -519,7 +519,7 @@ Rincian lengkap ada di [`docs/BUG_LOG.md`](docs/BUG_LOG.md).
 | `README.md` | Dokumentasi teknis: arsitektur, fitur, konfigurasi, pengujian |
 | `docs/PANDUAN_PENGGUNAAN.md` | Panduan pengguna akhir, 14 bagian, kartu bantuan satu halaman |
 | `docs/TEST_CASE.md` | 30 kasus uji dalam empat kondisi, lengkap dengan bukti |
-| `docs/BUG_LOG.md` | 14 bug P0/P1/P2 beserta reproduksi dan perbaikan |
+| `docs/BUG_LOG.md` | 15 bug P0/P1/P2 beserta reproduksi dan perbaikan |
 | `docs/PENGUJIAN.md` | Matriks skenario lengkap dari Minggu 9 sampai 15 |
 | `docs/ROADMAP.md` | Rencanahotmail lanjutan |
 | `docs/rancangan/` | Persona, user story, user flow, sitemap, wireframe, database |
@@ -596,7 +596,7 @@ dengan komentar per baris, sehingga mudah dibandingkan dengan kode.
 |---|---|
 | Multi cross-platform | Satu basis kode, dua platform (Android + Web) |
 | Kompleksitas | Stack Firebase, autocomplete, dan MVVM |
-| Clean code | Model terpisah, service layer, fungsi murni, 164 test |
+| Clean code | Model terpisah, service layer, fungsi murni, 174 test |
 | Dokumentasi | README, test case, bug log, panduan pengguna |
 | Biaya | Nol rupiah — Firebase Spark dan GitHub Actions |
 
@@ -611,8 +611,8 @@ dengan komentar per baris, sehingga mudah dibandingkan dengan kode.
    penilaian tujuh kriteria, perhitungan SAW, pencarian dan filter, snapshot
    hasil, multi-peran, persetujuan beralasan, dashboard KPI, dan katalog
    publik.
-3. Kualitas terukur: `flutter analyze` bersih, **164 test otomatis lulus**,
-   **14 bug tercatat dan seluruhnya ditutup**.
+3. Kualitas terukur: `flutter analyze` bersih, **174 test otomatis lulus**,
+   **15 bug tercatat dan seluruhnya ditutup**.
 4. Keamanan tiga lapis dan jejak audit tersedia untuk setiap keputusan
    persetujuan.
 5. Aplikasi telah diterbitkan di Firebase Hosting dan dapat diakses melalui

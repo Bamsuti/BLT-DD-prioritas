@@ -486,6 +486,7 @@ mencegah semua pesan kesalahan.
 | "Tidak ada yang cocok dengan pencarian dan filter yang dipilih." | Data ada, tetapi tidak cocok | Hapus kata kunci atau pilih chip **Semua** |
 | "Belum ada hasil. Jalankan Proses Prioritas …" | Belum pernah diproses | Buka **Penilaian & Prioritas**, tekan **Proses Prioritas** |
 | Halaman kosong / berputar lama | Koneksi internet terputus | Muat ulang halaman; pastikan jaringan aktif |
+| Beranda berputar lebih dari 10 detik padahal jaringan aktif | Versi lama (sebelum 24 Desember 2026) memakai stream yang hanya memberi tahu pendengar pertama | Muat ulang halaman dengan `Ctrl+F5` di komputer atau segarkan paksa di ponsel; kalau masih berputar, hapus data situs atau pasang ulang aplikasi |
 | "Gagal membaca data dari Cloud Firestore" | Aturan keamanan atau jaringan | Periksa jaringan, lalu muat ulang |
 | Tombol di bawah terpotong di ponsel | Halaman perlu digulir | Gulir ke bawah; pada 390 px daftar memakai satu kolom |
 | Login gagal padahal email benar | Caps Lock aktif / spasi tersembunyi | Tekan **Isi akun demo** untuk mengisi ulang |

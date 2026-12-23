@@ -2,7 +2,7 @@
 
 Dokumen ini menjadi bukti pengujian **Minggu 14 (Pengujian dan Bug)**. Setiap
 kasus di bawah benar-benar dijalankan melalui `flutter test`, bukan sekadar
-rencana. Hasil yang tercatat: **164 test lulus, 0 gagal**.
+rencana. Hasil yang tercatat: **174 test lulus, 0 gagal**.
 
 Aplikasi yang diuji: **BLT-DD Prioritas Desa Riam Berasap Jaya**, Kabupaten
 Kayong Utara, Kalimantan Barat. Kode yang sama berjalan di Android dan Web.
@@ -33,7 +33,7 @@ dan KPI, diletakkan di bagian E.
 | Backend uji | `LayananMemori` (in-memory) dengan sakelar simulasi galat |
 | Backend produksi | Firebase Spark `bltdd-prioritas-6f007` (Auth + Firestore + Hosting) |
 | Perangkat uji Web | Chrome headless, viewport 390×844 (ponsel) dan 1280×800 (desktop) |
-| Tanggal eksekusi | 23 Desember 2026 |
+| Tanggal eksekusi | 24 Desember 2026 |
 
 ## 3. Strategi simulasi koneksi gagal
 
@@ -110,13 +110,27 @@ teknis.
 | TC-29 | Anti-eskalasi peran | Hanya admin yang bisa mengubah peran; peran tak dikenal ditolak | **Lulus** | `multi_role_test.dart` — "hanya admin yang bisa mengubah peran", "peran yang tidak dikenal ditolak" |
 | TC-30 | Anti-eskalasi server | `firestore.rules` menolak pemohon yang menulis field `role` sendiri | **Lulus** | `firestore.rules` + `multi_role_test.dart` |
 
-## 9. Ringkasan hasil eksekusi
+## 9. F. Perbaikan BUG-15 — Beranda tidak macet di spinner
+
+| ID | Kasus uji | Hasil yang diharapkan | Status | Bukti |
+|---|---|---|---|---|
+| TC-31 | Pendengar pertama menerima nilai dari sumber | Nilai sampai ke pelanggan pertama stream | **Lulus** | `aliran_nilai_terakhir_test.dart` — "pendengar pertama tetap menerima nilai dari sumber" |
+| TC-32 | Pendengar belakangan langsung menerima nilai terakhir | Pelanggan yang baru Subscribe menerima nilai terakhir tanpa menunggu perubahan data | **Lulus** | `aliran_nilai_terakhir_test.dart` — "pendengar yang datang belakangan langsung menerima nilai terakhir" |
+| TC-33 | Nilai baru diteruskan ke semua pendengar | Semua pelanggan menerima event berikutnya | **Lulus** | `aliran_nilai_terakhir_test.dart` — "nilai baru diteruskan ke semua pendengar" |
+| TC-34 | Nilai `null` tetap dianggap nilai sah | Stream `null` (hasil belum ada) tidak disalahartikan sebagai "belum ada data" | **Lulus** | `aliran_nilai_terakhir_test.dart` — "nilai null tetap dianggap sebagai nilai yang sudah diterima" |
+| TC-35 | Galat diteruskan | Galat dari sumber sampai ke semua pendengar | **Lulus** | `aliran_nilai_terakhir_test.dart` — "galat diteruskan ke pendengar" |
+| TC-36 | Watch sumber ditutup | Watch Firestore tidak menggantung setelah pendengar terakhir pergi | **Lulus** | `aliran_nilai_terakhir_test.dart` — "watch sumber ditutup setelah pendengar terakhir pergi" |
+| TC-37 | Stream yang sudah selesai | Pendengar baru langsung menerima stream tertutup | **Lulus** | `aliran_nilai_terakhir_test.dart` — "stream yang sudah selesai langsung menutup pendengar baru" |
+| TC-38 | Beranda selesai memuat | Isi Beranda tampil penuh, tidak ada spinner | **Lulus** | `beranda_muatan_test.dart` — "beranda selesai memuat saat stream dibungkus pengulangan nilai" |
+| TC-39 | Gejala lama masih terbukti | Tanpa pembungkus, Beranda tetap berputar — bukti bahwa test benar-benar menguji perbaikannya | **Lulus** | `beranda_muatan_test.dart` — "tanpa pengulangan nilai, panel dalam tidak pernah menerima data" |
+
+## 10. Ringkasan hasil eksekusi
 
 ```text
 Analyzing blt_dd_prioritas...
-No issues found! (ran in 51.6s)
+No issues found! (ran in 31.1s)
 
-00:15 +164: All tests passed!
+00:15 +174: All tests passed!
 ```
 
 Jumlah test per berkas:
@@ -132,9 +146,11 @@ Jumlah test per berkas:
 | `pesan_kesalahan_test.dart` | 5 | Penerjemahan kode galat |
 | `tata_letak_ponsel_test.dart` | 2 | Tata letak layar 390 piksel (tiap berkas menguji banyak halaman) |
 | `tautan_web_test.dart` | 7 | Konsistensi tautan website statis |
-| **Total** | **164** | Semua lulus |
+| `aliran_nilai_terakhir_test.dart` | 8 | Pengulangan nilai terakhir untuk pendengar baru (BUG-15) |
+| `beranda_muatan_test.dart` | 2 | Regresi halaman Beranda macet di spinner (BUG-15) |
+| **Total** | **174** | Semua lulus |
 
-## 10. Kesimpulan
+## 11. Kesimpulan
 
 - Seluruh kasus pada empat kondisi wajib **lulus** dengan hasil deterministik.
 - Tidak ada bug P0 maupun P1 yang masih terbuka pada saat dokumen ini ditulis
@@ -143,3 +159,6 @@ Jumlah test per berkas:
   data, melalui tombol "Coba Lagi" dengan kunci `coba-lagi`.
 - Skor KPI pada data kosong menghasilkan angka nol, bukan `NaN`, sehingga
   dashboard admin tidak pernah menampilkan angka yang tidak masuk akal.
+- Halaman Beranda diverifikasi langsung di peramban sungguhan yang terhubung
+  ke Firebase asli: Beranda, Hasil Prioritas, dan Data Calon Penerima
+  semuanya tampil penuh tanpa spinner.
